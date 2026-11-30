@@ -68,6 +68,21 @@ false-alarm-direction result (gated on probability movement toward "fault," not 
 call-flip — evaluating this early in a fault's life, most individual cases move the
 probability substantially without yet crossing the call threshold).
 
+## No local LLM endpoint was reachable to test the investigation agent against
+
+Checked, not assumed (2026-11-30): `curl` to `localhost:11434` was refused outright, and
+`04_agent_investigator`'s own notebook confirmed the same thing at run time attempting a
+real call. Every case in this phase's real-data run fell back to the rendered prompt
+(`sie_agent.narrate.narrate`'s own documented fallback behavior, ADR-006/007) rather than
+an actual model-generated narrative. **Any claim this phase makes about a "root-cause
+narrative" must state whether it came from a real LLM response or the fallback** — on
+this machine, so far, it has always been the fallback. Direct consequence: the
+groundedness check (`sie_agent.evaluation.grounded`) has only ever been exercised against
+that fallback, which is grounded tautologically (the prompt is templated from the same
+evidence being checked against) — it hasn't yet been tested against a genuine failure
+mode (an LLM inventing an unsupported claim), because no real response has existed to test
+it with. See `docs/adr/006-agent-evidence-structure.md`.
+
 ## This engine's fleet is two public benchmarks, not a real operator's instrumentation
 
 Same framing as AEE's equivalent limitation: results here demonstrate a method on TEP and
@@ -75,10 +90,10 @@ Same framing as AEE's equivalent limitation: results here demonstrate a method o
 "this is what your sensors are doing" — only as "this is what this method finds on these
 public benchmarks, and how confident that finding can honestly be."
 
-## No LLM runtime hardcoded — and no agent-investigator output exists yet
+## No LLM runtime hardcoded, and `05_reporting` has not started
 
-`04_agent_investigator` has not been implemented. `docs/adr/007-llm-provider-abstraction.md`
-records the provider-abstraction decision now, ahead of that phase, specifically so the
-dependency is never pinned to one runtime when that code is written — but no
-investigation output from this phase should be treated as existing until it actually
-does.
+`04_agent_investigator` is implemented (`sie_agent`, ADR-006) and respects
+`docs/adr/007-llm-provider-abstraction.md`'s provider-abstraction decision throughout —
+no provider-specific client anywhere, raw HTTP against a configurable `SIE_LLM_BASE_URL`
+only. `05_reporting` has not started; no report-generation output from this phase should
+be treated as existing until it actually does.

@@ -43,6 +43,11 @@ authority on terms.
   and reuses run 1's existing fixtures (`injection_fixtures.json`, `process_fault_fixtures.json`)
   for the contamination evaluation itself — run 1 is deliberately excluded from training, so
   the same fixtures serve as a clean, held-out evaluation set.
+- **Phase 4 (`04_agent_investigator`) adds no new dataset or download either.** Reads
+  Phases 1-3's own real evaluation outputs (`health_check_eval.json`,
+  `disambiguation_eval.json`, `contamination_eval.json`, all already in `data/processed/`)
+  to assemble the investigation agent's evidence — see
+  `docs/adr/006-agent-evidence-structure.md`.
 
 ## 3W (Petrobras real-world well-monitoring benchmark)
 

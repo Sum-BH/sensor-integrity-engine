@@ -40,7 +40,7 @@ instrumentation data is used or committed. Full provenance: [docs/DATA.md](docs/
 
 ## Status
 
-**Phases 1-3 complete.** Phase 1 (`01_instrument_health`): five synthetic instrument-fault
+**Phases 1-4 complete.** Phase 1 (`01_instrument_health`): five synthetic instrument-fault
 types (bias, drift, stuck-at, dropout, noise increase) implemented and run against real
 TEP process data. Three detectors (bias, stuck-at, dropout) generalize cleanly to real
 data; two (drift, noise increase) carry a documented real-data caveat. Phase 2
@@ -55,10 +55,18 @@ signal gets an instrument fault injected on top. Found that `bias`/`drift`/`nois
 only ever push the decision toward alarm, never away from it, while `stuck_at`/`dropout`
 (the two fault types that *remove* information rather than add noise) can mask a real,
 already-occurring process fault from the decision in a meaningful fraction of cases — the
-dangerous direction AIP's own `sensor_trust="unaudited"` field exists to warn about. See
-[docs/LIMITATIONS.md](docs/LIMITATIONS.md), [ADR-003](docs/adr/003-instrument-fault-taxonomy.md),
-[ADR-004](docs/adr/004-disambiguation-method.md), [ADR-005](docs/adr/005-decision-contamination-method.md).
-Measured figures: [NUMBERS.md](NUMBERS.md). `04_agent_investigator` onward have not started.
+dangerous direction AIP's own `sensor_trust="unaudited"` field exists to warn about. Phase 4
+(`04_agent_investigator`): a LangGraph agent gathers Phases 1-3's own real findings for a
+flagged channel/fault and synthesizes a grounded root-cause narrative — no approval gate,
+since nothing is enacted, only proposed. No local LLM endpoint was reachable on this
+machine (checked, not assumed), so every narrative produced so far is the rendered
+evidence prompt itself, reported honestly as a fallback, not disguised as a model
+response. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md),
+[ADR-003](docs/adr/003-instrument-fault-taxonomy.md),
+[ADR-004](docs/adr/004-disambiguation-method.md),
+[ADR-005](docs/adr/005-decision-contamination-method.md),
+[ADR-006](docs/adr/006-agent-evidence-structure.md). Measured figures:
+[NUMBERS.md](NUMBERS.md). `05_reporting` has not started.
 
 ## License
 

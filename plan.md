@@ -220,3 +220,52 @@ field exists to warn about, measured directly for the first time in this series.
 WSL2. New module `sie_core/decision.py` (`window_features`, `decision_delta`) with 6 new
 tests (`tests/test_decision.py`), 25 total in this repo now. AIP's 60-test suite
 re-confirmed green in the shared venv after this install. Pre-commit hook and `ruff` clean.
+
+## §10 — Phase 4 (`04_agent_investigator`) implemented and run for real (2026-11-30)
+
+Per the user's explicit instruction to continue SIE into Phase 4. The charter already
+commits this phase to "a LangGraph agent that investigates flagged instruments and
+proposes root cause" and ADR-007 already locked the LLM-abstraction shape — what this
+phase decided (`docs/adr/006-agent-evidence-structure.md`) was the evidence structure
+itself and whether anything needs human approval.
+
+**Confirmed with the user**: no approval gate, unlike AIP's own work-order agent — AIP
+gates because its agent creates an actionable, schedulable order; this agent only
+proposes a root-cause narrative, nothing is enacted, so nothing needs approval first.
+
+**New package `sie_agent`** (second of SIE's 2 capped packages, name already present in
+`scripts/check_vocab.py`'s coupling list, not invented now), added to the same flat
+`pyproject.toml` rather than a uv workspace-of-members — both packages share one
+dependency set and are always installed together. New dependency: `pydantic-settings`,
+for a minimal `Settings` object (same shape as AIP's own `aip_core.config.Settings`,
+independently implemented). The agent gathers Phases 1-3's own real evaluation outputs
+(`health_check_eval.json`, `disambiguation_eval.json`, `contamination_eval.json`) for a
+given channel/fault case and synthesizes a grounded root-cause narrative — no new dataset,
+no new measurement, pure synthesis of what's already been found.
+
+**Caveats derived live from the eval JSONs, not hardcoded**: the "known limitation" flag
+reads straight from `health_check_eval.json`'s own list; the "disambiguation mismatch"
+flag is the *general* form of ADR-004's `noise_increase` gap (fires whenever the verdict
+doesn't match the case's expected label, not hardcoded to one fault type); the masking
+caveat aggregates `contamination_eval.json`'s `masking` dict by fault type live. Verified
+against the real noise_increase/xmeas_9 case: both the known-limitation and
+disambiguation-mismatch caveats fired correctly, matching Phase 1/2's own findings exactly.
+
+**Two real findings, checked not assumed**: (1) no local LLM endpoint is reachable on
+this machine — confirmed both by an earlier `curl` (refused, errno 7) and by NB06's own
+attempt at a real call at run time; every case fell back to the rendered prompt, reported
+honestly as `source="fallback"`, never disguised as a real narrative. Direct consequence:
+the groundedness check could only be verified against that tautologically-grounded
+fallback, not a genuine LLM response — noted as a real limitation, not swept past. (2)
+Importing `sie_agent` failed on native Windows with the same Smart App Control block
+every other compiled extension in this program has hit, this time via `langgraph`'s
+transitive `ormsgpack` dependency — `scikit-learn` (Phase 3) didn't hit this, confirming
+the block is per-extension, not predictable in advance. Resolved the same way, via WSL2.
+
+**Verification**: 1 new notebook (`nb06_investigation_and_eval.py`) executed for real via
+WSL2 against three real cases (robust instrument, known-limitation instrument, real
+process fault) — gated on evidence correctness (matches the underlying eval JSONs
+exactly) and groundedness (8/8 checks passed), reported-not-gated on whether a live
+narrative was obtained (it wasn't, honestly). 12 new tests (`tests/test_agent.py`), 37
+total in this repo now. AIP's 60-test suite re-confirmed green in the shared venv after
+this install. Pre-commit hook and `ruff` clean.

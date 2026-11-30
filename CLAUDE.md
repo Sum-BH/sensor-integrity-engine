@@ -24,19 +24,20 @@ framing, dataset scope, and "contaminated decision" definition are in
 
 ```
 sensor-integrity-engine/
-├── pyproject.toml              # sie_core's own manifest — see Environment
+├── pyproject.toml              # one flat manifest, both packages — see Environment
 ├── jupytext.toml                # notebook<->py:percent pairing (ADR-002)
 ├── Makefile
-├── src/sie_core/                 # package 1 of 2 capped — data/injection/health/disambiguation
+├── src/sie_core/                 # package 1 of 2 capped — data/injection/health/disambiguation/decision
+├── src/sie_agent/                 # package 2 of 2 capped — evidence/narration/graph (LLM-touching code only)
 ├── tests/                        # pytest, synthetic-data gates (real-TEP eval lives in notebooks)
 ├── 00_charter/                  # problem framing, scope, contamination definition (P0 — done)
 ├── 01_instrument_health/        # per-sensor health checks — nb01/nb02, DONE (see plan.md §7)
 ├── 02_disambiguation/           # sensor fault vs. process fault — nb03/nb04, DONE (plan.md §8)
 ├── 03_decision_contamination/   # quantify downstream decision contamination — nb05, DONE (plan.md §9)
-├── 04_agent_investigator/       # LangGraph agent, root-cause investigation — not started
+├── 04_agent_investigator/       # LangGraph agent, root-cause investigation — nb06, DONE (plan.md §10)
 ├── 05_reporting/                # audit report generation — not started
 ├── docs/
-│   ├── adr/                     # 001-005, 007; 006 reserved
+│   ├── adr/                     # 001-007, all filled, none reserved
 │   ├── series/                   # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py        # pre-commit hook target, byte-identical across all three repos
@@ -44,11 +45,13 @@ sensor-integrity-engine/
 
 This is the narrowest repo in the series by design (each project narrower than the last).
 `sie_core` is the first of SIE's 2 capped packages (covers Phases 1-3 — all signal/
-statistics work, zero LLM dependency); the second (Phase 4/5 agent/reporting code) isn't
-scaffolded yet — don't build it ahead of Phase 4 actually starting (see Standing rules).
-Notebook numbering is global across phase folders, not per-folder — Phase 2 continues at
-`nb03`/`nb04`, Phase 3 at `nb05`, matching AIP's own repo-wide numbering convention (makes
-the 10-notebook cap trackable at a glance).
+statistics work, zero LLM dependency); `sie_agent` is the second (Phase 4/5 — the only
+code in this repo that may ever touch an LLM), added to the same flat `pyproject.toml`
+rather than a uv workspace-of-members, since both packages share one dependency set and
+are always installed together — see `docs/adr/006-agent-evidence-structure.md`. Notebook
+numbering is global across phase folders, not per-folder — Phase 2 continues at
+`nb03`/`nb04`, Phase 3 at `nb05`, Phase 4 at `nb06`, matching AIP's own repo-wide numbering
+convention (makes the 10-notebook cap trackable at a glance).
 
 ---
 
@@ -76,17 +79,18 @@ repos' installed packages from the shared environment every time it ran.
 
 ```powershell
 .\start.ps1
-uv pip install -e .            # sie_core
+uv pip install -e .            # sie_core + sie_agent, same flat manifest
 uv pip install --group dev     # pytest, ruff, jupytext, jupyterlab, ipykernel
 ```
 
 (`make setup` runs this exact sequence.) Installed clean into the shared venv as of
 2026-11-30, confirmed no conflicts with AIP's/AEE's packages (AIP's own 60-test suite
-re-run green in the same venv right after, re-confirmed again after Phase 2 and again
-after Phase 3). `tests/` (25 tests, synthetic-data gates) passes. `scikit-learn` (new in
-Phase 3) imports cleanly on native Windows — unlike every other compiled extension in this
-program, it did not hit the Smart App Control block; still run via WSL2 for consistency
-with the rest of this repo's real-data work, which needs WSL2 for `pyreadr` regardless.
+re-run green in the same venv right after, re-confirmed again after Phase 2, Phase 3, and
+Phase 4). `tests/` (37 tests, synthetic-data gates) passes. `scikit-learn` (Phase 3)
+imports cleanly on native Windows — unlike every other compiled extension in this program,
+it did not hit the Smart App Control block. **`langgraph` does** (confirmed Phase 4, via
+its transitive `ormsgpack` dependency) — so anything importing `sie_agent` needs WSL2 on
+this machine, same as `sie_core.data`'s `pyreadr` need, for a different underlying reason.
 
 `start.ps1` exports `UV_PROJECT_ENVIRONMENT` before activating the shared venv — without
 it, `uv run`/`uv pip install` would silently create a separate `.venv` here instead of
@@ -104,11 +108,11 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `01_instrument_health`,
-   `02_disambiguation`, and `03_decision_contamination` are done (2026-11-30); don't add
-   `04_agent_investigator`+ code without an explicit instruction to start that phase — this
-   program's W2 rule (never work more than one phase ahead of what's actually been
-   executed) applies here exactly as it does in AIP and AEE.
+4. **Scope guardrail: work only on the current phase.** `01_instrument_health` through
+   `04_agent_investigator` are done (2026-11-30); don't add `05_reporting` code without an
+   explicit instruction to start that phase — this program's W2 rule (never work more than
+   one phase ahead of what's actually been executed) applies here exactly as it does in
+   AIP and AEE.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/007-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or AEE.** This engine may optionally read AIP's
@@ -142,23 +146,35 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
     the threshold crossing itself was independently verified to be the right bar** —
     ADR-005's own false start (gating the decision-contamination test on a binary call
     flip, then finding most real cases move the probability without crossing it) is the
-    concrete example; don't repeat that mistake in `04_agent_investigator`/
-    `05_reporting` without checking first.
+    concrete example; don't repeat that mistake in `05_reporting` without checking first.
+12. **No local LLM endpoint is reachable on this machine** (checked, not assumed —
+    `docs/adr/006-agent-evidence-structure.md`, `docs/LIMITATIONS.md`). Every
+    `sie_agent.narrate.narrate()` call so far has returned `source="fallback"`, not
+    `"llm"` — never report or imply a real model-generated narrative exists until a
+    `source` field actually says `"llm"`.
+13. **`sie_agent.graph.build_graph()` compiles with no approval interrupt, on purpose** —
+    confirmed with the user: unlike AIP's work-order agent, nothing this graph produces is
+    enacted or scheduled, so there's nothing to gate behind human approval. Don't add one
+    without a reason tied to `05_reporting` actually needing it.
 
 ---
 
-## Resolving the duckdb/pyreadr block (Windows Smart App Control)
+## Resolving the duckdb/pyreadr/langgraph block (Windows Smart App Control)
 
-`pyproject.toml` declares `duckdb>=1.0` (later phases) and `pyreadr>=0.5` (used now, by
-`sie_core.data` to read TEP's `.RData` files). On a machine with Smart App Control on,
-both hit the exact same block AIP documented and resolved — confirmed for `pyreadr`
-2026-11-30 (`ImportError: DLL load failed while importing librdata: An Application
-Control policy has blocked this file`, the identical failure mode as AIP's `duckdb`/
-`ortools`). See AIP's `CLAUDE.md` "Resolving the duckdb/ortools block" section for the
-full diagnosis and the WSL2 setup (same shared venv, same fix — install `pyreadr` there
-the same way, no SIE-specific variant needed). All real-data work in this repo
-(`01_instrument_health`'s and `02_disambiguation`'s notebooks, `sie_core.data`) runs via
-WSL2 on this machine for this reason.
+`pyproject.toml` declares `duckdb>=1.0` (later phases), `pyreadr>=0.5` (used now, by
+`sie_core.data` to read TEP's `.RData` files), and `langgraph>=0.2` (used by `sie_agent`).
+On a machine with Smart App Control on, all three hit the exact same block AIP documented
+and resolved — confirmed for `pyreadr` 2026-11-30 (`ImportError: DLL load failed while
+importing librdata`) and again for `langgraph` the same day, via its transitive
+`ormsgpack` dependency (`ImportError: DLL load failed while importing ormsgpack: An
+Application Control policy has blocked this file`) — identical failure mode as AIP's
+`duckdb`/`ortools`, each its own compiled extension. **`scikit-learn` (Phase 3) did
+not hit this** — confirms the block is per-extension, not predictable from "is this a
+compiled package" alone; each new dependency needs its own check, not an assumption
+either way. See AIP's `CLAUDE.md` "Resolving the duckdb/ortools block" section for the
+full diagnosis and the WSL2 setup (same shared venv, same fix each time — no SIE-specific
+variant needed). All real-data work in this repo (every phase's notebooks, `sie_core.data`,
+anything importing `sie_agent`) runs via WSL2 on this machine for this reason.
 
 ---
 
@@ -167,8 +183,8 @@ WSL2 on this machine for this reason.
 While this repo stays **private** on GitHub, every file needed to resume work on either
 the desktop or the ASUS laptop gets committed and pushed: `CLAUDE.md`, `plan.md`,
 `SESSION_LOG.md`, `NUMBERS.md`, `docs/adr/`, all of `docs/`, `pyproject.toml`,
-`jupytext.toml`, `Makefile`, `src/sie_core/`, `tests/`, and the jupytext `.py` notebook
-twins. Still excluded, unchanged: `data/` (re-fetchable via `docs/DATA.md` — download
+`jupytext.toml`, `Makefile`, `src/sie_core/`, `src/sie_agent/`, `tests/`, and the jupytext
+`.py` notebook twins. Still excluded, unchanged: `data/` (re-fetchable via `docs/DATA.md` — download
 path now real and working, see `sie_core/data.py`), `.ipynb` files (the `.py` twin is the
 source of truth), the shared venv (lives in AIP), `mlruns/`.
 

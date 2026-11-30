@@ -144,3 +144,40 @@ decisions and rationale) — this records mechanics and sequence.
   shared venv, pre-commit hook and ruff clean.
 - **Next**: stage and commit the above, show the file list, stop for approval —
   same pattern as every stage in this program.
+- Committed (`a601e5b`) and pushed.
+- **Phase 4 (`04_agent_investigator`) implemented and run for real.** Per the user's
+  explicit instruction to continue SIE into Phase 4. Went through plan mode again: the
+  charter already commits this phase to a LangGraph agent that investigates flagged
+  instruments and proposes root cause, and ADR-007 already locked the LLM-abstraction
+  shape -- what this phase actually decided was the evidence structure and whether
+  anything needs human approval. Asked the user directly (mirroring AIP's own
+  work-order agent, which gates behind a structural approval interrupt because it
+  creates an actionable order) -- confirmed no approval gate here, since this agent
+  only proposes a narrative, nothing is enacted. Scaffolded `sie_agent`, SIE's second
+  of two capped packages (name already present in `scripts/check_vocab.py`'s coupling
+  list, not invented now), added to the same flat `pyproject.toml` rather than a new
+  uv workspace-of-members. New dependency `pydantic-settings` for a minimal `Settings`
+  object mirroring AIP's own `aip_core.config.Settings`. The agent gathers Phases
+  1-3's own real eval outputs (health_check_eval.json, disambiguation_eval.json,
+  contamination_eval.json) for a given channel/fault case and synthesizes a grounded
+  root-cause narrative -- no new dataset, pure synthesis. Caveats are derived live from
+  those eval files, not hardcoded: the disambiguation-mismatch caveat is the general
+  form of ADR-004's noise_increase gap, and it fired correctly on the real
+  noise_increase/xmeas_9 test case, matching Phase 1/2's own findings exactly. Two real
+  findings, checked not assumed: no local LLM endpoint is reachable on this machine
+  (confirmed by curl and by the notebook's own real call attempt -- every case fell
+  back to the rendered prompt, reported honestly as `source="fallback"`, never
+  disguised as a real narrative); and importing `sie_agent` hit the same Windows Smart
+  App Control block every other compiled extension in this program has hit, this time
+  via langgraph's transitive `ormsgpack` dependency (scikit-learn, Phase 3, didn't hit
+  this -- confirms the block is per-extension, not predictable in advance). Resolved
+  the same way, via WSL2. Wrote `docs/adr/006-agent-evidence-structure.md`, updated the
+  ADR index (no numbers left reserved), `docs/DATA.md`, `docs/LIMITATIONS.md`,
+  `CLAUDE.md`, `plan.md`, `README.md`, `NUMBERS.md`, created `src/sie_agent/`
+  (`settings.py`, `tools.py`, `narrate.py`, `graph.py`, `evaluation.py`) and
+  `tests/test_agent.py` (12 new tests, 37 total). Verified: NB06 executed for real via
+  WSL2 against three real cases, gated on evidence correctness (8/8) and groundedness,
+  full test suite green, AIP's own suite re-confirmed green in the shared venv,
+  pre-commit hook and ruff clean.
+- **Next**: stage and commit the above, show the file list, stop for approval —
+  same pattern as every stage in this program.
