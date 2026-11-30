@@ -20,7 +20,9 @@ sensor data only — no proprietary plant data.
 
 ## Stack
 
-Python, NumPy, SciPy, pandas, DuckDB, LangGraph, Ollama.
+Python, NumPy, SciPy, pandas, DuckDB, LangGraph, a local OpenAI-compatible LLM endpoint
+(provider is config, never a pinned dependency; see
+[ADR-007](docs/adr/007-llm-provider-abstraction.md)).
 
 ## Hardware
 
@@ -29,12 +31,17 @@ local LLM agent (Ollama, small quant) both run fine on CPU-only hardware.
 
 ## Data
 
-Public sensor datasets or synthetic time series generated in-repo. No proprietary
-instrumentation data is used or committed.
+**Tennessee Eastman Process** (Rieth et al. simulation, public-domain dedication) for
+synthetic instrument-fault injection, and **3W** (Petrobras, CC BY 4.0 data / Apache 2.0
+code) for real-world validation. No proprietary instrumentation data is used or
+committed. Full provenance: [docs/DATA.md](docs/DATA.md).
 
 ## Status
 
-Scaffolding stage — phase folders and environment are set up; implementation in progress.
+P0 (charter) complete — problem framing, dataset scope, and the one locked foundational
+decision ([ADR-001](docs/adr/001-synthetic-fault-injection.md)) are written up in
+[00_charter](00_charter) and [docs/adr](docs/adr). `01_instrument_health` onward have not
+started implementation yet.
 
 ## License
 
