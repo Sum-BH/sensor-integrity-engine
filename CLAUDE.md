@@ -32,11 +32,11 @@ sensor-integrity-engine/
 ├── 00_charter/                  # problem framing, scope, contamination definition (P0 — done)
 ├── 01_instrument_health/        # per-sensor health checks — nb01/nb02, DONE (see plan.md §7)
 ├── 02_disambiguation/           # sensor fault vs. process fault — nb03/nb04, DONE (plan.md §8)
-├── 03_decision_contamination/   # quantify downstream decision contamination — not started
+├── 03_decision_contamination/   # quantify downstream decision contamination — nb05, DONE (plan.md §9)
 ├── 04_agent_investigator/       # LangGraph agent, root-cause investigation — not started
 ├── 05_reporting/                # audit report generation — not started
 ├── docs/
-│   ├── adr/                     # 001, 002, 003, 004, 007; 005-006 reserved
+│   ├── adr/                     # 001-005, 007; 006 reserved
 │   ├── series/                   # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py        # pre-commit hook target, byte-identical across all three repos
@@ -47,8 +47,8 @@ This is the narrowest repo in the series by design (each project narrower than t
 statistics work, zero LLM dependency); the second (Phase 4/5 agent/reporting code) isn't
 scaffolded yet — don't build it ahead of Phase 4 actually starting (see Standing rules).
 Notebook numbering is global across phase folders, not per-folder — Phase 2 continues at
-`nb03`/`nb04`, matching AIP's own repo-wide numbering convention (makes the 10-notebook
-cap trackable at a glance).
+`nb03`/`nb04`, Phase 3 at `nb05`, matching AIP's own repo-wide numbering convention (makes
+the 10-notebook cap trackable at a glance).
 
 ---
 
@@ -82,8 +82,11 @@ uv pip install --group dev     # pytest, ruff, jupytext, jupyterlab, ipykernel
 
 (`make setup` runs this exact sequence.) Installed clean into the shared venv as of
 2026-11-30, confirmed no conflicts with AIP's/AEE's packages (AIP's own 60-test suite
-re-run green in the same venv right after, re-confirmed again after Phase 2). `tests/`
-(19 tests, synthetic-data gates) passes.
+re-run green in the same venv right after, re-confirmed again after Phase 2 and again
+after Phase 3). `tests/` (25 tests, synthetic-data gates) passes. `scikit-learn` (new in
+Phase 3) imports cleanly on native Windows — unlike every other compiled extension in this
+program, it did not hit the Smart App Control block; still run via WSL2 for consistency
+with the rest of this repo's real-data work, which needs WSL2 for `pyreadr` regardless.
 
 `start.ps1` exports `UV_PROJECT_ENVIRONMENT` before activating the shared venv — without
 it, `uv run`/`uv pip install` would silently create a separate `.venv` here instead of
@@ -101,11 +104,11 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `01_instrument_health` and
-   `02_disambiguation` are done (2026-11-30); don't add `03_decision_contamination`+
-   code without an explicit instruction to start that phase — this program's W2 rule
-   (never work more than one phase ahead of what's actually been executed) applies
-   here exactly as it does in AIP and AEE.
+4. **Scope guardrail: work only on the current phase.** `01_instrument_health`,
+   `02_disambiguation`, and `03_decision_contamination` are done (2026-11-30); don't add
+   `04_agent_investigator`+ code without an explicit instruction to start that phase — this
+   program's W2 rule (never work more than one phase ahead of what's actually been
+   executed) applies here exactly as it does in AIP and AEE.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/007-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or AEE.** This engine may optionally read AIP's
@@ -127,6 +130,20 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    failed outright (see `docs/adr/004-disambiguation-method.md`). A `noise_increase`-
    type instrument fault is invisible to this method by direct consequence — never
    report a disambiguation result on that fault type without the same caveat.
+10. **`stuck_at`/`dropout` are this engine's recurring blind spot across methods, not
+    one-off findings** — ADR-003's real-data caveat is for `drift`/`noise_increase`
+    specifically, but ADR-004's disambiguation gap and ADR-005's decision-masking
+    finding both point at `stuck_at`/`dropout` instead: faults that *remove*
+    information are the ones a statistics-based method tends not to see. Keep this in
+    mind before adding any new detector/feature on this engine — check whether it's
+    sensitive to information content, not just mean/variance, before assuming it covers
+    these two.
+11. **Gate on probability/count *movement*, never on a bare threshold crossing, unless
+    the threshold crossing itself was independently verified to be the right bar** —
+    ADR-005's own false start (gating the decision-contamination test on a binary call
+    flip, then finding most real cases move the probability without crossing it) is the
+    concrete example; don't repeat that mistake in `04_agent_investigator`/
+    `05_reporting` without checking first.
 
 ---
 

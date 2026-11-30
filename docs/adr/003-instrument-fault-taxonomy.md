@@ -85,3 +85,16 @@ creates for any future claim this engine makes using those two detectors.
   can currently stand behind on real data without a caveat.
 - Cross-talk remains unimplemented, tracked as `02_disambiguation`'s
   responsibility, not quietly dropped.
+
+## Addendum (2026-11-30): cross-talk's disposition, resolved
+
+`00_charter/README.md`'s original P0 text (written before this ADR existed) listed
+"drift, dropout, stuck-at, cross-talk" as `03_decision_contamination`'s expected fault
+taxonomy. This ADR's own decision (above) settled the real taxonomy as five single-sensor
+types with no cross-talk injector — cross-talk was deferred to `02_disambiguation`, not
+dropped. It landed there not as a sixth injectable fault type but as a different
+mechanism entirely: `02_disambiguation`'s concurrent-anomaly-count method (ADR-004) tests
+exactly the cross-channel correlation question cross-talk was meant to probe, without
+needing its own injector. `03_decision_contamination` (ADR-005) uses the same five types
+this ADR decided, not "cross-talk" — the charter's original wording is superseded by this
+ADR and ADR-004 together, not still open.

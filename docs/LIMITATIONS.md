@@ -50,6 +50,24 @@ other fault type). **Any disambiguation result involving `noise_increase` must
 carry this caveat**: a missed classification there may just mean the method can't
 see that fault type at all, not that no fault existed.
 
+## Stuck-at and dropout can mask a real process fault from a downstream decision
+
+Measured in `03_decision_contamination` (2026-11-30), not assumed: a naive classifier
+trained to call "process fault present" from raw sensor features can have that call
+flipped back to "no fault" by an instrument fault on top of an already-faulty signal.
+Not evenly spread across fault types — `stuck_at` masked 5/25 tested cases (20%),
+`dropout` masked 3/25 (12%), while `bias`/`drift`/`noise_increase` masked 0/25 every
+time. This makes physical sense: faults that *add* visible energy/variance can only make
+a channel look more anomalous, never less; faults that *remove* information
+(stuck-at freezing a value, dropout blanking it) are the only kind that can hide a real
+problem. **Any claim that a downstream decision is "safe" from sensor contamination must
+check this masking direction specifically, not just the false-alarm direction** — a
+method that only checks for false alarms would miss this entirely. See
+`docs/adr/005-decision-contamination-method.md` for the full measurement and the
+false-alarm-direction result (gated on probability movement toward "fault," not a binary
+call-flip — evaluating this early in a fault's life, most individual cases move the
+probability substantially without yet crossing the call threshold).
+
 ## This engine's fleet is two public benchmarks, not a real operator's instrumentation
 
 Same framing as AEE's equivalent limitation: results here demonstrate a method on TEP and

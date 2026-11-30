@@ -171,3 +171,52 @@ classified, the genuinely clean case correctly classified as no-fault.
 (`tests/test_disambiguation.py`) passing, 19 total in this repo now. AIP's 60-test
 suite re-confirmed green in the shared venv after this install. Pre-commit hook and
 `ruff` clean.
+
+## §9 — Phase 3 (`03_decision_contamination`) implemented and run for real (2026-11-30)
+
+Per the user's explicit instruction to continue SIE into Phase 3. The charter locks the
+measurement method (clean vs. synthetic-fault-injected, same decision logic, report how
+much and in which direction it moved) but leaves open what the decision itself is —
+presented three options; the user chose the heaviest: **a tiny trained classifier**
+predicting "process fault present" from raw sensor features, not a hand-tuned threshold
+rule and not a reuse of Phases 1-2's own fault-aware code.
+
+**Decision model** (`docs/adr/005-decision-contamination-method.md`):
+`sklearn.linear_model.LogisticRegression` + `StandardScaler`, trained on real TEP labels
+(FaultFree Training → label 0; Faulty Testing at IDV1/4/8/13/19 → label 0 pre-onset(160),
+1 post-onset), 10 trailing-window `[mean, std]` features across the same 5-channel panel.
+Trained on simulation runs 2-11 only — run 1 deliberately excluded, reusing NB01's and
+NB03's existing fixtures directly for a clean held-out evaluation, no new ingest notebook
+or download needed. New dependency `scikit-learn>=1.5` — notably did **not** hit the
+Windows Smart App Control block every other compiled extension in this program has hit;
+still run via WSL2 for consistency, not because it needed to be.
+
+**Two real false starts, both caught before locking in a gate, not after**: (1) a plain
+`LogisticRegression()` scored 0.776 raw training accuracy — exactly the majority-class
+rate (77.2% of training windows are labelled positive, since a faulty run's post-onset
+span is much longer than its pre-onset span), not real signal. Fixed with
+`class_weight="balanced"`, gated on **balanced accuracy** instead (0.790, well above
+chance). (2) Gating the false-alarm test on the classifier's binary call actually
+*flipping* across 0.5 was also the wrong bar — evaluating deliberately early in each
+fault's life (`onset + 15`, chosen so even `dropout`'s short span reaches the evaluated
+window) means most real cases move the probability substantially without crossing the
+threshold (87% moved toward "fault" vs. only 20% actually flipped). Re-gated on
+**probability movement**, the literal thing the charter asks to measure; the flip rate is
+still reported, honestly, as a separate, real fact.
+
+**Measured, both directions, as the charter requires**: false-alarm direction (clean +
+synthetic fault) — `bias`/`drift`/`noise_increase` moved the decision toward "fault" in
+13/15 cases (87%, gated); `stuck_at`/`dropout` only 3/10 (30%, reported not gated, same
+blind-spot pattern ADR-003/004 already found in these two fault types). Masking direction
+(real process fault + synthetic fault on top) — **not gated, the first time this program
+measures it**: 8/125 cases (6.4%) flipped a correctly-"fault" call back to "no fault,"
+entirely concentrated in `stuck_at` (20%) and `dropout` (12%); `bias`/`drift`/
+`noise_increase` masked nothing, ever (0/25 each) — faults that add energy/variance can
+only make a channel look more anomalous, never less; only information-removing faults can
+hide a real problem. This is the dangerous direction AIP's own `sensor_trust="unaudited"`
+field exists to warn about, measured directly for the first time in this series.
+
+**Verification**: 1 new notebook (`nb05_contamination_and_eval.py`) executed for real via
+WSL2. New module `sie_core/decision.py` (`window_features`, `decision_delta`) with 6 new
+tests (`tests/test_decision.py`), 25 total in this repo now. AIP's 60-test suite
+re-confirmed green in the shared venv after this install. Pre-commit hook and `ruff` clean.

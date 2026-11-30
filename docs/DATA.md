@@ -37,6 +37,12 @@ authority on terms.
   `docs/adr/004-disambiguation-method.md`). `TEP_Faulty_Training.RData` is not
   used: its documented fault onset (~1h, sample 20) is too early for the detectors'
   baseline window; Testing's onset (~8h, sample 160) comfortably covers it.
+- **Phase 3 (`03_decision_contamination`) adds no new dataset or download.** Reuses
+  FaultFree Training + Faulty Testing (already downloaded), simulation runs 2-11, to train
+  a decision-contamination baseline classifier (`docs/adr/005-decision-contamination-method.md`),
+  and reuses run 1's existing fixtures (`injection_fixtures.json`, `process_fault_fixtures.json`)
+  for the contamination evaluation itself — run 1 is deliberately excluded from training, so
+  the same fixtures serve as a clean, held-out evaluation set.
 
 ## 3W (Petrobras real-world well-monitoring benchmark)
 

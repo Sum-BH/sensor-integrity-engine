@@ -101,3 +101,46 @@ decisions and rationale) — this records mechanics and sequence.
   green in the shared venv, pre-commit hook and ruff clean.
 - **Next**: stage and commit the above, show the file list, stop for approval —
   same pattern as every stage in this program.
+- Committed (`03c4917`) and pushed.
+- **Phase 3 (`03_decision_contamination`) implemented and run for real.** Per the
+  user's explicit instruction to continue SIE into Phase 3. Went through plan mode
+  again: the charter locks the measurement method but leaves the downstream decision
+  itself undecided, so presented three options (a threshold/control-limit alarm, reusing
+  Phases 1-2's own fault-aware code, or a fresh tiny trained classifier) and the user
+  picked the heaviest -- a classifier predicting "process fault present" from raw sensor
+  features, naive about sensor trust by construction. Trained
+  `sklearn.linear_model.LogisticRegression` + `StandardScaler` on real TEP labels
+  (FaultFree Training + Faulty Testing at IDV1/4/8/13/19), 10 trailing-window
+  [mean, std] features, simulation runs 2-11 only -- run 1 deliberately excluded from
+  training so NB01's and NB03's existing fixtures could be reused directly as a clean
+  held-out evaluation set, no new ingest notebook or download needed. New dependency
+  `scikit-learn` -- notably did **not** hit the Windows Smart App Control block every
+  other compiled extension in this program has hit; still run via WSL2 for consistency,
+  not necessity. Two real false starts, both caught before locking in a gate: a plain
+  logistic regression scored 0.776 raw training accuracy, which turned out to be
+  exactly the majority-class rate on this 77%-positive imbalanced label set, not real
+  signal -- fixed with `class_weight="balanced"`, re-gated on balanced accuracy (0.790).
+  Then gating the false-alarm test on the classifier's binary call actually flipping
+  across 0.5 also turned out to be the wrong bar -- evaluating deliberately early in
+  each fault's life (`onset + 15`) meant most real cases moved the probability
+  substantially without crossing the threshold (87% moved toward "fault," only 20%
+  flipped) -- re-gated on probability movement instead, the literal thing the charter
+  asks to measure. Measured both directions the charter requires, as separate facts:
+  false-alarm (clean + synthetic fault) gates confidently on bias/drift/noise_increase
+  (87%) and reports, not gates, stuck_at/dropout (30%); masking (real process fault +
+  synthetic fault on top) -- not gated at all, the first time this program measures
+  this direction -- found `stuck_at`/`dropout` can mask a real, already-occurring
+  process fault in a meaningful fraction of cases (20%/12%), while `bias`/`drift`/
+  `noise_increase` never do (0% every time), a genuinely informative, physically
+  sensible asymmetry: only information-removing faults can hide a real problem. Wrote
+  `docs/adr/005-decision-contamination-method.md`, an addendum to
+  `docs/adr/003-instrument-fault-taxonomy.md` resolving the charter's original
+  "cross-talk" wording (superseded by ADR-003/004 together, not still open), updated
+  the ADR index, `docs/DATA.md`, `docs/LIMITATIONS.md`, `CLAUDE.md`, `plan.md`,
+  `README.md`, `NUMBERS.md`, created `src/sie_core/decision.py`
+  (`window_features`, `decision_delta`) and `tests/test_decision.py` (6 new tests, 25
+  total). Verified: both notebooks' real-data chain still intact, NB05 executed for
+  real via WSL2, full test suite green, AIP's own suite re-confirmed green in the
+  shared venv, pre-commit hook and ruff clean.
+- **Next**: stage and commit the above, show the file list, stop for approval —
+  same pattern as every stage in this program.
