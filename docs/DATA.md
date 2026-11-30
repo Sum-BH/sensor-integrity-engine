@@ -23,6 +23,17 @@ authority on terms.
   changes, IDV8-12 random-variation, IDV13 slow-drift kinetics, IDV14/15/21
   sticking-valve/actuator, IDV16-20 undocumented "Unknown." This is this engine's
   foundational dataset finding — see `docs/adr/001-synthetic-fault-injection.md`.
+- **File access, verified via the Dataverse metadata API** (not guessed):
+  `https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/6C3JR1`.
+  Four files, all `.RData` (R binary — read in Python via `pyreadr`, no R needed),
+  all unrestricted: `TEP_FaultFree_Training.RData` (24.7MB, file id `3031241`),
+  `TEP_FaultFree_Testing.RData` (47.3MB, id `3031240`), `TEP_Faulty_Training.RData`
+  (494MB, id `3031242`), `TEP_Faulty_Testing.RData` (837MB, id `3031243`). Direct
+  download: `https://dataverse.harvard.edu/api/access/datafile/<id>`. **Phase 1
+  (`01_instrument_health`) downloads only the two FaultFree files** (~72MB) —
+  instrument faults are injected on top of clean signal; the two Faulty files
+  (TEP's own process faults) belong to `02_disambiguation`, not this phase, and
+  aren't downloaded until that phase actually needs them.
 
 ## 3W (Petrobras real-world well-monitoring benchmark)
 

@@ -13,6 +13,23 @@ engine's own injected fault model*, not against a naturally-occurring, independe
 labelled instrument fault. This must be stated next to every such result, not implied
 away by describing it simply as "a sensor fault" without the qualifier.
 
+## Drift and noise-increase detectors false-positive on some real TEP channels
+
+Found while actually running `01_instrument_health` against real TEP process
+variables (2026-11-30), not assumed in advance: `bias`, `stuck_at`, and `dropout`
+generalize cleanly from synthetic-noise tuning to real data (0% false positives on
+five real channels tested). `drift` and `noise_increase` do not — real TEP process
+variables carry genuine control-loop dynamics even in "fault-free" runs, which a
+fixed-baseline comparison can't distinguish from an actual fault. A sliding baseline
+and a per-channel self-calibrated threshold were both tried during development and
+both still false-positived on some real channels, because the non-stationarity is in
+the process itself, not an artifact of one particular method. **Any "drift detected"
+or "noise increase detected" claim on real (not synthetic) data must be read with
+this caveat**: it may be genuine natural process variation, not a sensor fault. See
+`docs/adr/003-instrument-fault-taxonomy.md` for the full finding and what a future fix
+would need (a model of expected process dynamics to subtract before testing, most
+likely). `bias`, `stuck_at`, and `dropout` carry no such caveat.
+
 ## 3W's instrument-fault relevance is unverified, not assumed either way
 
 Unlike TEP, 3W has not yet been checked for whether its documented event taxonomy

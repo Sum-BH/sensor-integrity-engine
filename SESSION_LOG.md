@@ -30,3 +30,43 @@ decisions and rationale) — this records mechanics and sequence.
 - **Next**: stage and commit the above, show the file list, stop for approval — same
   pattern as every stage in this program so far. This completes Stage 5 and, with it, the
   P0 charter for all three repos in the series.
+- Committed (`81ca6e0`) and pushed.
+- **Phase 1 (`01_instrument_health`) implemented and run for real.** Per the user's
+  explicit instruction to move to Phase 1 implementation in AEE or SIE, with SIE chosen
+  (recommendation given and confirmed: conceptual continuity with AIP's signal-processing
+  work, vs. AEE's from-scratch survival-analysis domain). Went through plan mode first —
+  genuine greenfield work (dataset acquisition, package structure, fault taxonomy), not a
+  continuation of existing code — and verified TEP's actual dataset access via the
+  Harvard Dataverse metadata API before planning around it (confirmed 4 real `.RData`
+  files, exact ids/URLs; only needed the 2 FaultFree ones for this phase, ~72MB). Asked
+  the user directly whether SIE should adopt AIP's notebook-first/jupytext convention —
+  confirmed yes. Converted SIE's flat `pyproject.toml` into `sie_core` (`src/sie_core/`),
+  the first of its 2 capped packages (`data.py`, `injection.py`, `health.py`, `paths.py`).
+  `pyreadr` (reads `.RData` without R) hit the identical Windows Smart App Control block
+  `duckdb`/`ortools` did on AIP — resolved the same way, via WSL2, no new investigation
+  needed. Implemented and empirically tuned 5 synthetic instrument-fault types (bias,
+  drift, stuck-at, dropout, noise increase) and their matching detectors — iteratively,
+  catching and fixing real tuning bugs along the way (an internally-inconsistent bias
+  threshold that never actually caught its own injected fault; a drift threshold that
+  false-positived 55% of the time on clean synthetic data before widening the window).
+  Then ran the full pipeline against **real** TEP process variables and found something
+  the synthetic-only tuning couldn't have shown: `bias`/`stuck_at`/`dropout` generalize
+  cleanly to real data, but `drift`/`noise_increase` false-positive on some real channels
+  because TEP's own "fault-free" process variables carry genuine control-loop dynamics a
+  fixed-baseline test can't distinguish from a real fault. Tried a sliding baseline and a
+  per-channel self-calibrated threshold; neither fixed it, confirming the non-stationarity
+  is in the process itself. Decided to report this honestly rather than hide it behind a
+  fudged gate or cherry-picked channels — NB02 gates confidently on the three robust
+  detectors and reports (without gating) the other two's real false-positive rate. Also
+  caught one more real regression this way: a bias-threshold retuning pass for synthetic-
+  data sensitivity was never re-checked against real channels and would have false-
+  positived on 2 of 5 of them — fixed by raising both the injection magnitude and
+  detection threshold together, validated against real and synthetic data at once this
+  time. Wrote `docs/adr/002-notebook-first-jupytext.md`, `003-instrument-fault-taxonomy.md`,
+  updated the ADR index, `docs/DATA.md`, `docs/LIMITATIONS.md`, `CLAUDE.md`, `plan.md`,
+  `README.md`, created `NUMBERS.md` (SIE's first measured figures) and
+  `tests/test_injection_and_health.py` (12 tests, synthetic-data gates). Verified: clean
+  install into the shared venv (AIP's own 60-test suite re-confirmed green afterward),
+  both notebooks executed for real via WSL2, pre-commit hook and ruff clean.
+- **Next**: stage and commit the above, show the file list, stop for approval — same
+  pattern as every stage in this program.

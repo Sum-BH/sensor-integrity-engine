@@ -38,10 +38,13 @@ committed. Full provenance: [docs/DATA.md](docs/DATA.md).
 
 ## Status
 
-P0 (charter) complete — problem framing, dataset scope, and the one locked foundational
-decision ([ADR-001](docs/adr/001-synthetic-fault-injection.md)) are written up in
-[00_charter](00_charter) and [docs/adr](docs/adr). `01_instrument_health` onward have not
-started implementation yet.
+**Phase 1 (`01_instrument_health`) complete** — five synthetic instrument-fault types
+(bias, drift, stuck-at, dropout, noise increase) implemented and run against real TEP
+process data, not just synthetic test signals. Three detectors (bias, stuck-at, dropout)
+generalize cleanly to real data; two (drift, noise increase) carry a documented real-data
+caveat — see [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and
+[ADR-003](docs/adr/003-instrument-fault-taxonomy.md). Measured figures:
+[NUMBERS.md](NUMBERS.md). `02_disambiguation` onward have not started.
 
 ## License
 

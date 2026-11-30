@@ -24,24 +24,28 @@ framing, dataset scope, and "contaminated decision" definition are in
 
 ```
 sensor-integrity-engine/
-├── pyproject.toml              # single project (not yet a uv workspace — see Environment)
+├── pyproject.toml              # sie_core's own manifest — see Environment
+├── jupytext.toml                # notebook<->py:percent pairing (ADR-002)
+├── Makefile
+├── src/sie_core/                 # package 1 of 2 capped — data/injection/health, Phases 1-3
+├── tests/                        # pytest, synthetic-data gates (real-TEP eval lives in NB02)
 ├── 00_charter/                  # problem framing, scope, contamination definition (P0 — done)
-├── 01_instrument_health/        # per-sensor health checks — not started
+├── 01_instrument_health/        # per-sensor health checks — nb01/nb02, DONE (see plan.md §7)
 ├── 02_disambiguation/           # sensor fault vs. real process/asset fault — not started
 ├── 03_decision_contamination/   # quantify downstream decision contamination — not started
 ├── 04_agent_investigator/       # LangGraph agent, root-cause investigation — not started
 ├── 05_reporting/                # audit report generation — not started
 ├── docs/
-│   ├── adr/                     # 001 (synthetic fault injection), 007 (LLM abstraction); 002-006 reserved
+│   ├── adr/                     # 001, 002, 003, 007; 004-006 reserved
 │   ├── series/                   # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py        # pre-commit hook target, byte-identical across all three repos
 ```
 
 This is the narrowest repo in the series by design (each project narrower than the last).
-No `src/` package and no notebook exist yet in this checkout, because no phase past
-00_charter has started implementation. Do not scaffold phase 1+ code ahead of an explicit
-instruction to start that phase (see Standing rules).
+`sie_core` is the first of SIE's 2 capped packages (covers Phases 1-3 — all signal/
+statistics work, zero LLM dependency); the second (Phase 4/5 agent/reporting code) isn't
+scaffolded yet — don't build it ahead of Phase 4 actually starting (see Standing rules).
 
 ---
 
@@ -67,13 +71,16 @@ it lives) and `asset-economics-engine`, reached by relative path via `start.ps1`
 **Install with `uv pip install`, never `uv sync`** — `uv sync` would prune the other two
 repos' installed packages from the shared environment every time it ran.
 
-As of this checkout, `pyproject.toml` declares the dependency stack this engine will
-eventually need, but **no dependency has actually been installed into the shared venv
-yet, and there is no installable package** — `01_instrument_health` is where that starts.
-Don't claim a tested environment state here that doesn't exist; when phase 1 actually
-begins, install its dependencies with `uv pip install <package>` (or `-e .` once a
-`[build-system]` and a real package exist) and record the result honestly in this file
-and `plan.md`, the same way AIP's and AEE's `CLAUDE.md`/`plan.md` do.
+```powershell
+.\start.ps1
+uv pip install -e .            # sie_core
+uv pip install --group dev     # pytest, ruff, jupytext, jupyterlab, ipykernel
+```
+
+(`make setup` runs this exact sequence.) Installed clean into the shared venv as of
+2026-11-30, confirmed no conflicts with AIP's/AEE's packages (AIP's own 60-test suite
+re-run green in the same venv right after). `tests/` (12 tests, synthetic-data gates)
+passes.
 
 `start.ps1` exports `UV_PROJECT_ENVIRONMENT` before activating the shared venv — without
 it, `uv run`/`uv pip install` would silently create a separate `.venv` here instead of
@@ -85,16 +92,16 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
 
 1. **Nothing is done** without: green test run (or an honestly documented reason it
    couldn't run) + updated `plan.md` entry + a measured figure in `NUMBERS.md` once one
-   exists to measure (not yet — no phase has run).
+   exists to measure. First real figures recorded 2026-11-30 (`01_instrument_health`).
 2. **No proprietary data.** TEP and 3W (see `docs/DATA.md`) or synthetic data only.
 3. **Generic vocabulary only.** No employer names, no terms from the banned list in
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `00_charter` is done; don't add
-   `01_instrument_health`+ code without an explicit instruction to start that phase —
-   this program's W2 rule (never work more than one phase ahead of what's actually been
-   executed) applies here exactly as it does in AIP and AEE.
+4. **Scope guardrail: work only on the current phase.** `01_instrument_health` is done
+   (2026-11-30); don't add `02_disambiguation`+ code without an explicit instruction to
+   start that phase — this program's W2 rule (never work more than one phase ahead of
+   what's actually been executed) applies here exactly as it does in AIP and AEE.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/007-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or AEE.** This engine may optionally read AIP's
@@ -105,16 +112,26 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    `docs/adr/001-synthetic-fault-injection.md` and `docs/LIMITATIONS.md`. Never describe a
    TEP-based detection result as if it were a naturally-occurring fault example without
    that qualifier.
+8. **`drift` and `noise_increase` carry a real-data caveat; `bias`/`stuck_at`/`dropout`
+   don't** — see `docs/adr/003-instrument-fault-taxonomy.md` and `docs/LIMITATIONS.md`.
+   The first two can false-positive on real TEP channels' own natural process dynamics;
+   never report a "drift detected" or "noise increase detected" claim on real data
+   without that qualifier.
 
 ---
 
-## Resolving the duckdb block (Windows Smart App Control)
+## Resolving the duckdb/pyreadr block (Windows Smart App Control)
 
-`pyproject.toml` already declares `duckdb>=1.0` for later phases. On a machine with Smart
-App Control on, this will hit the exact same block AIP documented and resolved — see
-AIP's `CLAUDE.md` "Resolving the duckdb/ortools block" section for the full diagnosis and
-the WSL2 setup (same shared venv, same fix, no SIE-specific variant needed; SIE doesn't
-use `ortools`, so only the `duckdb` half of that section applies here).
+`pyproject.toml` declares `duckdb>=1.0` (later phases) and `pyreadr>=0.5` (used now, by
+`sie_core.data` to read TEP's `.RData` files). On a machine with Smart App Control on,
+both hit the exact same block AIP documented and resolved — confirmed for `pyreadr`
+2026-11-30 (`ImportError: DLL load failed while importing librdata: An Application
+Control policy has blocked this file`, the identical failure mode as AIP's `duckdb`/
+`ortools`). See AIP's `CLAUDE.md` "Resolving the duckdb/ortools block" section for the
+full diagnosis and the WSL2 setup (same shared venv, same fix — install `pyreadr` there
+the same way, no SIE-specific variant needed). All real-data work in this repo
+(`01_instrument_health`'s notebooks, `sie_core.data`) runs via WSL2 on this machine for
+this reason.
 
 ---
 
@@ -122,9 +139,11 @@ use `ortools`, so only the `duckdb` half of that section applies here).
 
 While this repo stays **private** on GitHub, every file needed to resume work on either
 the desktop or the ASUS laptop gets committed and pushed: `CLAUDE.md`, `plan.md`,
-`SESSION_LOG.md`, `docs/adr/`, all of `docs/`, `pyproject.toml`. Still excluded, unchanged:
-`data/` (re-fetchable via `docs/DATA.md` once a download path exists), the shared venv
-(lives in AIP), `mlruns/`.
+`SESSION_LOG.md`, `NUMBERS.md`, `docs/adr/`, all of `docs/`, `pyproject.toml`,
+`jupytext.toml`, `Makefile`, `src/sie_core/`, `tests/`, and the jupytext `.py` notebook
+twins. Still excluded, unchanged: `data/` (re-fetchable via `docs/DATA.md` — download
+path now real and working, see `sie_core/data.py`), `.ipynb` files (the `.py` twin is the
+source of truth), the shared venv (lives in AIP), `mlruns/`.
 
 This is visibility-conditional, not permanent — identical policy to AIP's and AEE's,
 stated in AIP's `CLAUDE.md` in full; not re-derived here, just applied.

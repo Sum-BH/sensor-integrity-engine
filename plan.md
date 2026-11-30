@@ -58,9 +58,70 @@ pass) is included in this pass's commit.
 
 ## §6 — Not yet decided
 
-Everything phase-1-and-later: the exact synthetic-fault taxonomy and injection parameters
-(`01_instrument_health`), the disambiguation method separating sensor fault from real
-process/asset fault (`02_disambiguation`), the decision-contamination measurement
-mechanics beyond the charter's locked definition (`03_decision_contamination`), and the
-agent-investigator's evidence structure (`04_agent_investigator`). Each gets its own
-decision — and likely its own ADR — when that phase actually starts, not pre-decided here.
+Everything phase-2-and-later (Phase 1's own taxonomy decision is now made — see §7): the
+disambiguation method separating sensor fault from real process/asset fault
+(`02_disambiguation`), the decision-contamination measurement mechanics beyond the
+charter's locked definition (`03_decision_contamination`), and the agent-investigator's
+evidence structure (`04_agent_investigator`). Each gets its own decision — and likely its
+own ADR — when that phase actually starts, not pre-decided here.
+
+## §7 — Phase 1 (`01_instrument_health`) implemented and run for real (2026-11-30)
+
+Per the user's explicit instruction, moved to real implementation (not just charter/docs)
+for the first time in this repo — SIE chosen over AEE for this (user's confirmed
+recommendation): conceptually continuous with AIP's existing signal-processing work,
+unlike AEE's from-scratch survival-analysis domain.
+
+**Dataset access verified for real** (TEP, Harvard Dataverse DOI `10.7910/DVN/6C3JR1`) via
+the Dataverse metadata API, not guessed — see `docs/DATA.md` for the exact file ids/URLs.
+Only the two FaultFree files (~72MB) downloaded; the two Faulty files (~1.33GB, TEP's own
+process faults) deliberately deferred to `02_disambiguation`, per W2.
+
+**Development convention adopted**: notebook-first with jupytext pairing, matching AIP —
+asked the user directly rather than assumed (`docs/adr/002-notebook-first-jupytext.md`).
+Notebooks live at `01_instrument_health/nbNN_*.py` (phase folders are this repo's
+top-level structure, unlike AIP's separate `notebooks/` tree).
+
+**Package structure**: converted the existing flat `pyproject.toml` directly into
+`sie_core` (`src/sie_core/`), the first of this engine's 2 capped packages — no
+workspace-of-members machinery yet, since a second package (Phase 4's agent/reporting
+code) doesn't exist yet and building that structure now would be deciding Phase 4 ahead
+of itself (W2). New dependencies: `pyreadr` (reads TEP's `.RData` files without R —
+hit the exact same Windows Smart App Control block AIP's `duckdb`/`ortools` did on its
+compiled `librdata` extension; resolved the same way, via WSL2, no new investigation
+needed), `requests`.
+
+**Fault taxonomy and detection methods decided** — five fault types (bias, drift,
+stuck-at, dropout, noise increase), cross-talk deliberately deferred to
+`02_disambiguation` (it's a multi-sensor question, not single-sensor). Full rationale:
+`docs/adr/003-instrument-fault-taxonomy.md`.
+
+**A real, substantive finding, not just an implementation detail**: detector thresholds
+tuned against synthetic iid Gaussian data (0% FP, 100% detection, all five fault types)
+did not transfer cleanly to real TEP process variables. `bias`, `stuck_at`, and `dropout`
+generalized without changes (0% FP on five real channels). `drift` and `noise_increase`
+did not — real TEP channels carry genuine control-loop dynamics even fault-free, which a
+fixed-baseline comparison can't distinguish from an actual fault. Tried a sliding baseline
+and a per-channel self-calibrated threshold; both still false-positived on some real
+channels — the non-stationarity is in the process itself, not an artifact of one
+threshold choice. Decision: report this honestly rather than hide it behind a fudged gate
+or cherry-picked channels — `01_instrument_health/nb02_health_checks_and_eval.py` gates
+confidently on the three robust detectors and reports (without gating) drift/noise-
+increase's real false-positive rate, both of which still reliably detect their own
+injected fault at 100%. Full detail and the limitation's standing caveat:
+`docs/adr/003-instrument-fault-taxonomy.md`, `docs/LIMITATIONS.md`.
+
+**Also found and fixed during development, before it reached a committed notebook**: the
+first `bias` detector tuning pass (threshold loosened for better synthetic-data
+sensitivity) was never re-checked against real TEP channels and would have false-
+positived on 2 of 5 of them — caught by actually running the full NB01→NB02 pipeline, not
+by the disconnected terminal probes used during tuning. Fixed by raising both the
+injection magnitude (`k`, 3.0→5.0) and the detection threshold (`z_thresh`, back to 4.0,
+now validated against both real and synthetic data together, not either alone).
+
+**Verification**: `uv pip install -e .` + dev group installed clean into the shared venv
+(no conflicts with AIP's/AEE's packages). Both notebooks executed for real via WSL2 (no
+native-Windows run attempted — `pyreadr`'s compiled extension hits the same Smart App
+Control block `duckdb`/`ortools` did). `tests/test_injection_and_health.py` (12 tests,
+synthetic-data gates) passes; AIP's own 60-test suite re-confirmed green in the same
+shared venv after this install. Pre-commit hook and `ruff` clean.
