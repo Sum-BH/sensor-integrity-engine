@@ -35,7 +35,7 @@ sensor-integrity-engine/
 ├── 02_disambiguation/           # sensor fault vs. process fault — nb03/nb04, DONE (plan.md §8)
 ├── 03_decision_contamination/   # quantify downstream decision contamination — nb05, DONE (plan.md §9)
 ├── 04_agent_investigator/       # LangGraph agent, root-cause investigation — nb06, DONE (plan.md §10)
-├── 05_reporting/                # audit report generation — not started
+├── 05_reporting/                # audit report generation — nb07, DONE (plan.md §11) — ALL 5 PHASES DONE
 ├── docs/
 │   ├── adr/                     # 001-007, all filled, none reserved
 │   ├── series/                   # SERIES.md, byte-identical across all three repos
@@ -50,8 +50,8 @@ code in this repo that may ever touch an LLM), added to the same flat `pyproject
 rather than a uv workspace-of-members, since both packages share one dependency set and
 are always installed together — see `docs/adr/006-agent-evidence-structure.md`. Notebook
 numbering is global across phase folders, not per-folder — Phase 2 continues at
-`nb03`/`nb04`, Phase 3 at `nb05`, Phase 4 at `nb06`, matching AIP's own repo-wide numbering
-convention (makes the 10-notebook cap trackable at a glance).
+`nb03`/`nb04`, Phase 3 at `nb05`, Phase 4 at `nb06`, Phase 5 at `nb07`, matching AIP's own
+repo-wide numbering convention (7 of the 10-notebook cap used).
 
 ---
 
@@ -85,8 +85,8 @@ uv pip install --group dev     # pytest, ruff, jupytext, jupyterlab, ipykernel
 
 (`make setup` runs this exact sequence.) Installed clean into the shared venv as of
 2026-11-30, confirmed no conflicts with AIP's/AEE's packages (AIP's own 60-test suite
-re-run green in the same venv right after, re-confirmed again after Phase 2, Phase 3, and
-Phase 4). `tests/` (37 tests, synthetic-data gates) passes. `scikit-learn` (Phase 3)
+re-run green in the same venv right after, re-confirmed again after Phase 2, 3, 4, and
+5). `tests/` (46 tests, synthetic-data gates) passes. `scikit-learn` (Phase 3)
 imports cleanly on native Windows — unlike every other compiled extension in this program,
 it did not hit the Smart App Control block. **`langgraph` does** (confirmed Phase 4, via
 its transitive `ormsgpack` dependency) — so anything importing `sie_agent` needs WSL2 on
@@ -108,11 +108,12 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `01_instrument_health` through
-   `04_agent_investigator` are done (2026-11-30); don't add `05_reporting` code without an
-   explicit instruction to start that phase — this program's W2 rule (never work more than
-   one phase ahead of what's actually been executed) applies here exactly as it does in
-   AIP and AEE.
+4. **Scope guardrail: all 5 phases are done (2026-11-30).** `01_instrument_health`
+   through `05_reporting` are complete — this is the end of SIE's own series. Any new
+   phase-shaped work (a Phase 6, a rewrite of an earlier phase's method) needs its own
+   explicit instruction, not an assumption that "more" is wanted — this program's W2 rule
+   (never work more than one phase ahead of what's actually been executed) applies here
+   exactly as it does in AIP and AEE, and there is currently no next phase to get ahead of.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/007-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or AEE.** This engine may optionally read AIP's
@@ -154,8 +155,15 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
     `source` field actually says `"llm"`.
 13. **`sie_agent.graph.build_graph()` compiles with no approval interrupt, on purpose** —
     confirmed with the user: unlike AIP's work-order agent, nothing this graph produces is
-    enacted or scheduled, so there's nothing to gate behind human approval. Don't add one
-    without a reason tied to `05_reporting` actually needing it.
+    enacted or scheduled, so there's nothing to gate behind human approval.
+14. **`05_reporting/sample_audit_report.md` is the one tracked, committed exception** to
+    "everything in `data/` is gitignored and reproducible" — it's this engine's actual
+    deliverable. If it's ever regenerated, commit the new copy; don't let it go stale
+    relative to what the eval JSONs actually say.
+15. **The masking caveat is per fault type, not per specific masked instance** — see
+    `docs/LIMITATIONS.md`. Reading it as "this exact channel was observed masking" is
+    wrong; it means "this fault type is known capable of masking, somewhere in ADR-005's
+    125-case measurement."
 
 ---
 
@@ -183,8 +191,9 @@ anything importing `sie_agent`) runs via WSL2 on this machine for this reason.
 While this repo stays **private** on GitHub, every file needed to resume work on either
 the desktop or the ASUS laptop gets committed and pushed: `CLAUDE.md`, `plan.md`,
 `SESSION_LOG.md`, `NUMBERS.md`, `docs/adr/`, all of `docs/`, `pyproject.toml`,
-`jupytext.toml`, `Makefile`, `src/sie_core/`, `src/sie_agent/`, `tests/`, and the jupytext
-`.py` notebook twins. Still excluded, unchanged: `data/` (re-fetchable via `docs/DATA.md` — download
+`jupytext.toml`, `Makefile`, `src/sie_core/`, `src/sie_agent/`, `tests/`, the jupytext
+`.py` notebook twins, and `05_reporting/sample_audit_report.md` (the one committed
+exception to the data-is-gitignored rule — see Standing rule 14). Still excluded, unchanged: `data/` (re-fetchable via `docs/DATA.md` — download
 path now real and working, see `sie_core/data.py`), `.ipynb` files (the `.py` twin is the
 source of truth), the shared venv (lives in AIP), `mlruns/`.
 

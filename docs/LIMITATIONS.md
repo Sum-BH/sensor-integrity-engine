@@ -83,6 +83,18 @@ evidence being checked against) — it hasn't yet been tested against a genuine 
 mode (an LLM inventing an unsupported claim), because no real response has existed to test
 it with. See `docs/adr/006-agent-evidence-structure.md`.
 
+## The masking caveat is per fault type, not per specific masked instance
+
+`sie_agent.tools.gather_evidence`'s masking caveat fires for every channel of a fault
+type whose *aggregate* masking rate (across ADR-005's full 125-case cross-product) is
+above zero — not only the specific `(real fault, channel)` combinations that actually
+masked in that measurement. Found while building `05_reporting`'s aggregate gate: the
+report shows 10 cases (all 5 channels of `stuck_at` + all 5 of `dropout`) carrying this
+caveat, not 8 (the literal count of masked cases ADR-005 measured, 5+3). **Read the
+caveat as "this fault type is known to be capable of masking," not "this exact channel
+was observed masking"** — the per-channel-and-fault-number detail lives in
+`contamination_eval.json`'s own `masking` dict, not in this rolled-up caveat.
+
 ## This engine's fleet is two public benchmarks, not a real operator's instrumentation
 
 Same framing as AEE's equivalent limitation: results here demonstrate a method on TEP and
@@ -90,10 +102,15 @@ Same framing as AEE's equivalent limitation: results here demonstrate a method o
 "this is what your sensors are doing" — only as "this is what this method finds on these
 public benchmarks, and how confident that finding can honestly be."
 
-## No LLM runtime hardcoded, and `05_reporting` has not started
+## No LLM runtime hardcoded; the audit report is 30 real cases, still no live LLM
 
-`04_agent_investigator` is implemented (`sie_agent`, ADR-006) and respects
-`docs/adr/007-llm-provider-abstraction.md`'s provider-abstraction decision throughout —
-no provider-specific client anywhere, raw HTTP against a configurable `SIE_LLM_BASE_URL`
-only. `05_reporting` has not started; no report-generation output from this phase should
-be treated as existing until it actually does.
+`04_agent_investigator` and `05_reporting` are both implemented (`sie_agent`, ADR-006) and
+respect `docs/adr/007-llm-provider-abstraction.md`'s provider-abstraction decision
+throughout — no provider-specific client anywhere, raw HTTP against a configurable
+`SIE_LLM_BASE_URL` only. `05_reporting/sample_audit_report.md` covers all 25 instrument
+cases and 5 real process faults measured so far — but still no live LLM endpoint was
+reachable when it was generated (re-confirmed at that run's own time, not assumed from
+Phase 4), so every one of its 30 "narrative" entries is the evidence itself, not
+model-generated prose. If this report is ever regenerated on a machine with a reachable
+endpoint, its methodology section's own text will say so — don't assume the committed
+copy's absence of live narratives is permanent.

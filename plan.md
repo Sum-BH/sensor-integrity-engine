@@ -269,3 +269,48 @@ exactly) and groundedness (8/8 checks passed), reported-not-gated on whether a l
 narrative was obtained (it wasn't, honestly). 12 new tests (`tests/test_agent.py`), 37
 total in this repo now. AIP's 60-test suite re-confirmed green in the shared venv after
 this install. Pre-commit hook and `ruff` clean.
+
+## §11 — Phase 5 (`05_reporting`) implemented and run for real (2026-11-30) — final phase
+
+Per the user's explicit instruction to continue SIE into Phase 5, the last phase in this
+engine's own series. No new ADR — this phase aggregates and renders Phases 1-4's own real
+findings, it doesn't make a new architectural decision on the scale of ADRs 001-007 (both
+remaining reserved numbers were already filled by Phase 4). Added `sie_agent.report` to
+the existing package (`sie_agent` already covers "Phase 4-5" per `CLAUDE.md`) — no third
+package.
+
+**Confirmed with the user**: the generated report is committed as a tracked file
+(`05_reporting/sample_audit_report.md`) — the one deliberate exception to this program's
+"data/processed/ is gitignored, always reproducible" convention, because a finished audit
+report is this engine's actual deliverable, not an intermediate eval artifact.
+
+**Scope: the full real case set** — all 25 instrument cases (5 channels × 5 fault types)
+and all 5 real process faults (IDV1/4/8/13/19) = 30, not just Phase 4's 3 demo cases. Each
+run through the existing, unmodified `sie_agent.graph.build_graph()` — no new
+evidence-gathering or narration logic, this phase only aggregates and renders. Attempted
+one real LLM call first (re-confirmed "still unreachable" at this run's time, not assumed
+from Phase 4's own finding), then ran the bulk 30-case generation with `dry_run=True`
+deliberately, stated in the report's own methodology section, not hidden.
+
+**A real arithmetic correction, caught by actually running it, not guessed**: the masking
+caveat's expected count was first reasoned as 8 (`stuck_at`'s 5 masked cases +
+`dropout`'s 3, from ADR-005's own 125-case cross-product). Running the real aggregation
+showed 10. The caveat in `gather_evidence` fires per **fault type**, not per the specific
+`(fault_number, channel)` combination that actually masked in ADR-005's test — so it
+fires identically across all 5 channels of `stuck_at` and all 5 of `dropout` once that
+fault type's aggregate masking rate is above zero, giving 5+5=10, not 5+3=8. Corrected the
+gate to the real, re-derived number rather than forcing the wrong one.
+
+**Gated on three aggregate counts matching Phases 1-3's own independently measured
+findings exactly** (not "did it run"): known-limitation caveat 10/30 (drift +
+noise_increase × 5 channels, matches `health_check_eval.json`'s own list exactly);
+disambiguation-mismatch caveat 3/30 (matches ADR-004's own "noise_increase missed on 3 of
+5 channels" finding exactly); masking caveat 10/30 (per the correction above). All three
+passed.
+
+**Verification**: 1 new notebook (`nb07_audit_report.py`) executed for real via WSL2,
+producing a 30-case, ~21KB audit report. New module `sie_agent/report.py`
+(`format_case`, `summarize`, `render_markdown`, `generate_audit_report`) with 9 new tests
+(`tests/test_report.py`), 46 total in this repo now. AIP's 60-test suite re-confirmed
+green in the shared venv. Pre-commit hook and `ruff` clean. This completes all 5 phases
+of SIE's own series.

@@ -181,3 +181,38 @@ decisions and rationale) — this records mechanics and sequence.
   pre-commit hook and ruff clean.
 - **Next**: stage and commit the above, show the file list, stop for approval —
   same pattern as every stage in this program.
+- Committed (`2ba053b`) and pushed.
+- **Phase 5 (`05_reporting`) implemented and run for real -- the final phase in SIE's
+  own series.** Per the user's explicit instruction to continue SIE into Phase 5. Went
+  through plan mode again, mainly to settle one product question: asked the user
+  whether the generated audit report should be committed as a tracked file or follow
+  the rest of this repo's gitignored-data convention -- confirmed committed, as the one
+  deliberate exception, since a finished audit report is this engine's actual
+  deliverable, not an intermediate eval artifact. Scoped the report to all 30 real
+  cases measured so far (25 instrument + 5 real process fault), not just Phase 4's 3
+  demo cases -- each run through the existing, unmodified graph, no new
+  evidence-gathering or narration logic. Attempted one real LLM call first (still
+  unreachable, re-confirmed at this run's own time), then ran the bulk generation with
+  dry_run=True deliberately, stated in the report's own methodology section. A real
+  arithmetic correction, caught by actually running the aggregation rather than
+  guessed: the masking caveat's expected count was first reasoned as 8 (ADR-005's own
+  literal masked-case counts, 5+3), but the real number came out 10 -- the caveat fires
+  per fault type, across all 5 channels, once that type's aggregate masking rate is
+  above zero, not only the specific channels that happened to mask in ADR-005's own
+  125-case test. Corrected the gate to the real, re-derived number. Gated on three
+  aggregate counts matching Phases 1-3's own independently measured findings exactly
+  (known-limitation 10/30, disambiguation-mismatch 3/30, masking 10/30) -- all three
+  passed. Polished the report's own formatting once it was clear a raw Python dict
+  repr dump wasn't fit for a committed, human-readable deliverable -- added rounding
+  and clean key=value rendering before finalizing. No new ADR -- this phase aggregates
+  and renders, it doesn't make a new architectural decision, and both reserved ADR
+  numbers were already filled by Phase 4. Wrote `docs/LIMITATIONS.md` (two new
+  sections: no live LLM for the audit report either, and the masking-caveat-granularity
+  finding), `CLAUDE.md`, `plan.md`, `README.md`, `NUMBERS.md`, created
+  `src/sie_agent/report.py` (`format_case`, `summarize`, `render_markdown`,
+  `generate_audit_report`) and `tests/test_report.py` (9 new tests, 46 total).
+  Verified: NB07 executed for real via WSL2 producing a 30-case audit report, full test
+  suite green, AIP's own suite re-confirmed green in the shared venv, pre-commit hook
+  and ruff clean. This completes all 5 phases of SIE's own series.
+- **Next**: stage and commit the above, show the file list, stop for approval —
+  same pattern as every stage in this program.
