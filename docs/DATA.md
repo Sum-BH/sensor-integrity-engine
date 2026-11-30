@@ -30,10 +30,13 @@ authority on terms.
   `TEP_FaultFree_Testing.RData` (47.3MB, id `3031240`), `TEP_Faulty_Training.RData`
   (494MB, id `3031242`), `TEP_Faulty_Testing.RData` (837MB, id `3031243`). Direct
   download: `https://dataverse.harvard.edu/api/access/datafile/<id>`. **Phase 1
-  (`01_instrument_health`) downloads only the two FaultFree files** (~72MB) —
-  instrument faults are injected on top of clean signal; the two Faulty files
-  (TEP's own process faults) belong to `02_disambiguation`, not this phase, and
-  aren't downloaded until that phase actually needs them.
+  (`01_instrument_health`) downloads the two FaultFree files** (~72MB) —
+  instrument faults are injected on top of clean signal. **Phase 2
+  (`02_disambiguation`) adds `TEP_Faulty_Testing.RData`** (837MB, real IDV1-20
+  process faults, used as the process-fault side of the disambiguation — see
+  `docs/adr/004-disambiguation-method.md`). `TEP_Faulty_Training.RData` is not
+  used: its documented fault onset (~1h, sample 20) is too early for the detectors'
+  baseline window; Testing's onset (~8h, sample 160) comfortably covers it.
 
 ## 3W (Petrobras real-world well-monitoring benchmark)
 
@@ -43,12 +46,18 @@ authority on terms.
 - Date checked: 2026-11-30. Structure confirmed exactly as expected (real-world
   well-sensor time series with labelled undesirable-event classes) — no discrepancy found
   at Stage 0.
-- **Not yet checked: whether 3W's own event taxonomy includes anything resembling an
-  instrument/sensor fault class**, the way TEP's was checked and found to have none. This
-  is an open question, not an assumption either way — verify directly against 3W's own
-  documentation before `02_disambiguation` relies on it for process-fault-vs-instrument-
-  fault separation, and update this section with the finding (and a corresponding ADR if
-  the answer changes any design decision) when that phase actually checks.
+- **Instrument/sensor-fault relevance: checked at the start of `02_disambiguation`
+  (2026-11-30), per this section's own standing requirement — resolved, not left
+  open.** Verified via 3W's own `dataset/dataset.ini` (not guessed): 10 event classes
+  (0=Normal, 1=Abrupt Increase of BSW, 2=Spurious Closure of DHSV, 3=Severe Slugging,
+  4=Flow Instability, 5=Rapid Productivity Loss, 6=Quick Restriction in PCK, 7=Scaling
+  in PCK, 8=Hydrate in Production Line, 9=Hydrate in Service Line) — **none is a
+  sensor/instrument fault**, same situation as TEP. 3W does not offer a stronger
+  real-world instrument-fault validation path than TEP's injected faults do — see
+  `docs/adr/001-synthetic-fault-injection.md`'s addendum. 3W stays in the locked
+  ledger (verified clean, commercial use permitted) but isn't needed for
+  `02_disambiguation`'s actual evaluation, which uses TEP's own real process faults
+  instead.
 
 ## No datasets dropped from this engine's registry
 

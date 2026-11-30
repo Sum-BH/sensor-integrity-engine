@@ -32,19 +32,26 @@ local LLM agent (Ollama, small quant) both run fine on CPU-only hardware.
 ## Data
 
 **Tennessee Eastman Process** (Rieth et al. simulation, public-domain dedication) for
-synthetic instrument-fault injection, and **3W** (Petrobras, CC BY 4.0 data / Apache 2.0
-code) for real-world validation. No proprietary instrumentation data is used or
-committed. Full provenance: [docs/DATA.md](docs/DATA.md).
+both synthetic instrument-fault injection and, via its own real IDV1-20 process faults,
+the process-fault side of disambiguation. **3W** (Petrobras, CC BY 4.0 data / Apache 2.0
+code) is locked in the dataset ledger but — verified, not assumed — has no
+instrument-fault class either, so it isn't used for that specific task. No proprietary
+instrumentation data is used or committed. Full provenance: [docs/DATA.md](docs/DATA.md).
 
 ## Status
 
-**Phase 1 (`01_instrument_health`) complete** — five synthetic instrument-fault types
-(bias, drift, stuck-at, dropout, noise increase) implemented and run against real TEP
-process data, not just synthetic test signals. Three detectors (bias, stuck-at, dropout)
-generalize cleanly to real data; two (drift, noise increase) carry a documented real-data
-caveat — see [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and
-[ADR-003](docs/adr/003-instrument-fault-taxonomy.md). Measured figures:
-[NUMBERS.md](NUMBERS.md). `02_disambiguation` onward have not started.
+**Phase 1 (`01_instrument_health`) and Phase 2 (`02_disambiguation`) complete.** Phase 1:
+five synthetic instrument-fault types (bias, drift, stuck-at, dropout, noise increase)
+implemented and run against real TEP process data. Three detectors (bias, stuck-at,
+dropout) generalize cleanly to real data; two (drift, noise increase) carry a documented
+real-data caveat. Phase 2: disambiguates sensor faults from real process faults by
+counting how many channels show a concurrent anomaly — one channel reads as an
+instrument fault, several reads as a process fault — verified against 5 real TEP process
+faults (IDV1/4/8/13/19) and real instrument-fault fixtures, with one documented
+exception (`noise_increase` isn't visible to this method). See
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md), [ADR-003](docs/adr/003-instrument-fault-taxonomy.md),
+[ADR-004](docs/adr/004-disambiguation-method.md). Measured figures:
+[NUMBERS.md](NUMBERS.md). `03_decision_contamination` onward have not started.
 
 ## License
 

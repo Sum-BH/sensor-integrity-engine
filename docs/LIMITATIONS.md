@@ -30,13 +30,25 @@ this caveat**: it may be genuine natural process variation, not a sensor fault. 
 would need (a model of expected process dynamics to subtract before testing, most
 likely). `bias`, `stuck_at`, and `dropout` carry no such caveat.
 
-## 3W's instrument-fault relevance is unverified, not assumed either way
+## 3W has no instrument-fault class either (resolved, 2026-11-30)
 
-Unlike TEP, 3W has not yet been checked for whether its documented event taxonomy
-includes anything resembling a sensor/instrument fault (see `docs/DATA.md`). Until
-`02_disambiguation` actually checks, don't assume 3W either does or doesn't offer a
-stronger (real-world, non-synthetic) validation path than TEP — state it as unverified,
-not as a known gap or a known asset.
+Checked at the start of `02_disambiguation`, per this file's own standing note: 3W's
+10 event classes (see `docs/DATA.md`) are all process/well faults, none a sensor
+fault — same situation as TEP. 3W does not offer a stronger real-world instrument-
+fault validation path than TEP's injected faults do. No longer an open question.
+
+## Disambiguation (`concurrent_anomaly_count`) inherits noise_increase's own gap
+
+`02_disambiguation`'s method (ADR-004) counts channels flagged by the three
+detectors proven robust on real data (`bias`, `stuck_at`, `dropout` — deliberately
+excluding `drift`/`noise_increase`, whose own real-data false-positive problem,
+above, would otherwise swamp the signal). Direct consequence, verified on real
+data: a `noise_increase`-type instrument fault doesn't trip any of the three
+robust detectors, so it counts as 0 — indistinguishable from no fault at all. Found
+on 3 of 5 tested channels for `noise_increase` specifically (not all 5, and not any
+other fault type). **Any disambiguation result involving `noise_increase` must
+carry this caveat**: a missed classification there may just mean the method can't
+see that fault type at all, not that no fault existed.
 
 ## This engine's fleet is two public benchmarks, not a real operator's instrumentation
 

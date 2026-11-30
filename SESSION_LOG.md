@@ -70,3 +70,34 @@ decisions and rationale) — this records mechanics and sequence.
   both notebooks executed for real via WSL2, pre-commit hook and ruff clean.
 - **Next**: stage and commit the above, show the file list, stop for approval — same
   pattern as every stage in this program.
+- Committed (`d78c839`) and pushed.
+- **Phase 2 (`02_disambiguation`) implemented and run for real.** Per the user's
+  explicit instruction to continue SIE into Phase 2. Went through plan mode again
+  (genuine greenfield: a second dataset decision, a new methodology). Checked 3W's
+  instrument-fault relevance first, per the charter's own standing requirement —
+  verified via 3W's own `dataset/dataset.ini`: 10 event classes, all process/well
+  faults, none a sensor fault, same situation as TEP. Resolved the open question
+  from Phase 1 with an addendum to `docs/adr/001-synthetic-fault-injection.md`.
+  Consequence: used TEP's own real IDV1-20 process faults (downloaded
+  `TEP_Faulty_Testing.RData`, 837MB — Training's fault onset was too early for the
+  detectors' baseline window, confirmed structurally before downloading the wrong
+  file) as the process-fault side of the disambiguation, not 3W. Designed
+  `concurrent_anomaly_count`/`classify` (ADR-004) — a real false start caught before
+  committing to the design: counting with all five of Phase 1's detectors failed
+  outright, because `drift`/`noise_increase`'s own real-data false-positive problem
+  (Phase 1's finding) swamped the one-channel-vs-many-channels signal entirely (a
+  clean run and a single injected fault both counted 4/5 channels anomalous). Fixed
+  by counting with only the three detectors already proven robust — verified
+  against real TEP data afterward: clean run → 0, single instrument fault → 1, five
+  real process faults (IDV1/4/8/13/19) → 3-4, every time, a clean wide gap. Reported
+  (not hidden) the direct consequence: `noise_increase` doesn't trip any of the
+  three robust detectors, so it's invisible to this method — true on 3 of 5 real
+  channels tested. Real-data gate (excluding that documented exception): 20/20
+  instrument faults, 5/5 process faults, correctly classified. Updated
+  `docs/DATA.md`, `docs/LIMITATIONS.md`, `CLAUDE.md`, `plan.md`, `README.md`,
+  `NUMBERS.md`, the ADR index, wrote `docs/adr/004-disambiguation-method.md`,
+  `tests/test_disambiguation.py` (7 new tests, 19 total). Verified: both notebooks
+  executed for real via WSL2, full test suite green, AIP's own suite re-confirmed
+  green in the shared venv, pre-commit hook and ruff clean.
+- **Next**: stage and commit the above, show the file list, stop for approval —
+  same pattern as every stage in this program.

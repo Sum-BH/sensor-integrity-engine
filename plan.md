@@ -125,3 +125,49 @@ native-Windows run attempted — `pyreadr`'s compiled extension hits the same Sm
 Control block `duckdb`/`ortools` did). `tests/test_injection_and_health.py` (12 tests,
 synthetic-data gates) passes; AIP's own 60-test suite re-confirmed green in the same
 shared venv after this install. Pre-commit hook and `ruff` clean.
+
+## §8 — Phase 2 (`02_disambiguation`) implemented and run for real (2026-11-30)
+
+Per the user's explicit instruction to continue SIE into Phase 2.
+
+**3W checked first, per the charter's own standing requirement**: verified via 3W's
+primary source (`dataset/dataset.ini`, not guessed) — 10 event classes, all
+process/well faults, none a sensor fault, same situation as TEP. Resolves the open
+question in `docs/DATA.md`/`docs/LIMITATIONS.md` from Phase 1 — addendum added to
+`docs/adr/001-synthetic-fault-injection.md`. Consequence: Phase 2 uses TEP's own real
+process faults (not 3W) as the process-fault side of the disambiguation — downloaded
+`TEP_Faulty_Testing.RData` (837MB; `TEP_Faulty_Training.RData` not used — its fault
+onset, ~sample 20, is too early for the detectors' baseline window; Testing's onset,
+~sample 160, comfortably covers it, confirmed structurally against the real file).
+
+**Disambiguation method** (`docs/adr/004-disambiguation-method.md`):
+concurrent-anomaly-count across channels — a single-channel-isolated anomaly reads as
+an instrument fault, a multi-channel-concurrent anomaly reads as a process fault.
+**A real false start, caught before committing to a design, not after**: the first
+version counted using all five of Phase 1's detectors and completely failed — a
+genuinely clean TEP run and a single-channel bias injection both counted 4 of 5
+channels "anomalous," because `drift`/`noise_increase`'s own real-data false-positive
+problem (§7) swamped the signal entirely. Fixed by counting with only the three
+detectors §7 already found robust on real data (`bias`, `stuck_at`, `dropout`).
+Verified against real TEP data afterward: clean run → 0; single injected instrument
+fault → 1; five real process faults (IDV1/4/8/13/19, chosen to span the taxonomy's
+own categories) → 3-4 every time. A clean, wide gap, not a narrow threshold call.
+
+**Known gap, inherited and explained, not hidden**: `noise_increase` doesn't trip any
+of the three robust detectors, so it counts as 0 — indistinguishable from no fault.
+Measured on real data: true for 3 of 5 tested channels for `noise_increase`
+specifically (not all 5, not any other fault type). `02_disambiguation/
+nb04_disambiguation_and_eval.py` reports this explicitly and excludes it from the
+accuracy gate, rather than dropping the test case to make the numbers look cleaner.
+
+**Real results**: synthetic validation (clean/single-channel/all-channel synthetic
+cases) — 100% classification accuracy across all three classes. Real-data gate
+(excluding the documented `noise_increase` gap): 20/20 non-`noise_increase`
+instrument-fault cases correctly classified, 5/5 real process faults correctly
+classified, the genuinely clean case correctly classified as no-fault.
+
+**Verification**: 2 new notebooks (`nb03_tep_faulty_ingest.py`,
+`nb04_disambiguation_and_eval.py`) executed for real via WSL2. 7 new tests
+(`tests/test_disambiguation.py`) passing, 19 total in this repo now. AIP's 60-test
+suite re-confirmed green in the shared venv after this install. Pre-commit hook and
+`ruff` clean.

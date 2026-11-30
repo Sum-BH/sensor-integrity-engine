@@ -58,3 +58,20 @@ reported — never implied to be a naturally-occurring fault example.
   `docs/DATA.md`. If 3W turns out to have a native instrument-fault-relevant class, that
   would be a genuinely different, stronger validation path than TEP's injected faults,
   worth its own follow-up ADR when `02_disambiguation` actually checks.
+
+## Addendum (2026-11-30): 3W checked, same situation as TEP
+
+Checked at the start of `02_disambiguation`, per this ADR's own standing requirement.
+Verified via 3W's primary source (`github.com/petrobras/3W`'s own `dataset/dataset.ini`,
+not guessed): 3W's event taxonomy has exactly 10 classes (0=Normal, 1=Abrupt Increase of
+BSW, 2=Spurious Closure of DHSV, 3=Severe Slugging, 4=Flow Instability, 5=Rapid
+Productivity Loss, 6=Quick Restriction in PCK, 7=Scaling in PCK, 8=Hydrate in Production
+Line, 9=Hydrate in Service Line) — **none is a sensor/instrument fault**. Same situation
+as TEP, confirmed rather than assumed either way. This resolves the open question above:
+3W does **not** offer a stronger real-world instrument-fault validation path than TEP's
+injected faults do. Every instrument fault this engine works with, on either dataset,
+remains synthetic by construction — this ADR's original decision is unchanged, just now
+confirmed across both datasets in the ledger, not just one. See `docs/DATA.md` for the
+updated dataset record and `plan.md` §8 for how this fed into Phase 2's actual dataset
+choice (TEP's own real process faults, not 3W, as the process-fault side of
+`02_disambiguation`'s evaluation).

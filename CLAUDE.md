@@ -27,16 +27,16 @@ sensor-integrity-engine/
 ├── pyproject.toml              # sie_core's own manifest — see Environment
 ├── jupytext.toml                # notebook<->py:percent pairing (ADR-002)
 ├── Makefile
-├── src/sie_core/                 # package 1 of 2 capped — data/injection/health, Phases 1-3
-├── tests/                        # pytest, synthetic-data gates (real-TEP eval lives in NB02)
+├── src/sie_core/                 # package 1 of 2 capped — data/injection/health/disambiguation
+├── tests/                        # pytest, synthetic-data gates (real-TEP eval lives in notebooks)
 ├── 00_charter/                  # problem framing, scope, contamination definition (P0 — done)
 ├── 01_instrument_health/        # per-sensor health checks — nb01/nb02, DONE (see plan.md §7)
-├── 02_disambiguation/           # sensor fault vs. real process/asset fault — not started
+├── 02_disambiguation/           # sensor fault vs. process fault — nb03/nb04, DONE (plan.md §8)
 ├── 03_decision_contamination/   # quantify downstream decision contamination — not started
 ├── 04_agent_investigator/       # LangGraph agent, root-cause investigation — not started
 ├── 05_reporting/                # audit report generation — not started
 ├── docs/
-│   ├── adr/                     # 001, 002, 003, 007; 004-006 reserved
+│   ├── adr/                     # 001, 002, 003, 004, 007; 005-006 reserved
 │   ├── series/                   # SERIES.md, byte-identical across all three repos
 │   ├── DATA.md, LIMITATIONS.md
 └── scripts/check_vocab.py        # pre-commit hook target, byte-identical across all three repos
@@ -46,6 +46,9 @@ This is the narrowest repo in the series by design (each project narrower than t
 `sie_core` is the first of SIE's 2 capped packages (covers Phases 1-3 — all signal/
 statistics work, zero LLM dependency); the second (Phase 4/5 agent/reporting code) isn't
 scaffolded yet — don't build it ahead of Phase 4 actually starting (see Standing rules).
+Notebook numbering is global across phase folders, not per-folder — Phase 2 continues at
+`nb03`/`nb04`, matching AIP's own repo-wide numbering convention (makes the 10-notebook
+cap trackable at a glance).
 
 ---
 
@@ -79,8 +82,8 @@ uv pip install --group dev     # pytest, ruff, jupytext, jupyterlab, ipykernel
 
 (`make setup` runs this exact sequence.) Installed clean into the shared venv as of
 2026-11-30, confirmed no conflicts with AIP's/AEE's packages (AIP's own 60-test suite
-re-run green in the same venv right after). `tests/` (12 tests, synthetic-data gates)
-passes.
+re-run green in the same venv right after, re-confirmed again after Phase 2). `tests/`
+(19 tests, synthetic-data gates) passes.
 
 `start.ps1` exports `UV_PROJECT_ENVIRONMENT` before activating the shared venv — without
 it, `uv run`/`uv pip install` would silently create a separate `.venv` here instead of
@@ -98,10 +101,11 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    `scripts/check_vocab.py` anywhere in code, docs, comments, or commit messages. The
    pre-commit hook (`.githooks/pre-commit` → `scripts/check_vocab.py`) enforces this
    automatically.
-4. **Scope guardrail: work only on the current phase.** `01_instrument_health` is done
-   (2026-11-30); don't add `02_disambiguation`+ code without an explicit instruction to
-   start that phase — this program's W2 rule (never work more than one phase ahead of
-   what's actually been executed) applies here exactly as it does in AIP and AEE.
+4. **Scope guardrail: work only on the current phase.** `01_instrument_health` and
+   `02_disambiguation` are done (2026-11-30); don't add `03_decision_contamination`+
+   code without an explicit instruction to start that phase — this program's W2 rule
+   (never work more than one phase ahead of what's actually been executed) applies
+   here exactly as it does in AIP and AEE.
 5. **`langchain-ollama` (or any provider-specific LLM client) must never return** to
    `pyproject.toml`'s `dependencies` — see `docs/adr/007-llm-provider-abstraction.md`.
 6. **Zero code coupling with AIP or AEE.** This engine may optionally read AIP's
@@ -117,6 +121,12 @@ using the shared one (same failure mode documented in AIP's and AEE's `CLAUDE.md
    The first two can false-positive on real TEP channels' own natural process dynamics;
    never report a "drift detected" or "noise increase detected" claim on real data
    without that qualifier.
+9. **`disambiguation.concurrent_anomaly_count` uses only the three robust detectors**
+   (`bias`, `stuck_at`, `dropout`) — never add `drift`/`noise_increase` back into it
+   without re-verifying against real data first; the first attempt using all five
+   failed outright (see `docs/adr/004-disambiguation-method.md`). A `noise_increase`-
+   type instrument fault is invisible to this method by direct consequence — never
+   report a disambiguation result on that fault type without the same caveat.
 
 ---
 
@@ -130,8 +140,8 @@ Control policy has blocked this file`, the identical failure mode as AIP's `duck
 `ortools`). See AIP's `CLAUDE.md` "Resolving the duckdb/ortools block" section for the
 full diagnosis and the WSL2 setup (same shared venv, same fix — install `pyreadr` there
 the same way, no SIE-specific variant needed). All real-data work in this repo
-(`01_instrument_health`'s notebooks, `sie_core.data`) runs via WSL2 on this machine for
-this reason.
+(`01_instrument_health`'s and `02_disambiguation`'s notebooks, `sie_core.data`) runs via
+WSL2 on this machine for this reason.
 
 ---
 
