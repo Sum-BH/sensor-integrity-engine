@@ -37,7 +37,7 @@ items specific to this repo, both resolved in this P0 pass:
    existed). `langgraph` stays (transitive `langchain-core` pull is not a provider-
    specific client, per the same reasoning applied to AIP and AEE).
 
-## §4 — 3W's instrument-fault relevance flagged, not yet checked
+## §4 — 3W's instrument-fault relevance (resolved in §Phase 2, heading kept for history)
 
 Unlike TEP, 3W was not checked at Stage 0 for whether its own event taxonomy includes
 anything resembling a sensor/instrument fault. Flagged in `docs/DATA.md` and
@@ -45,6 +45,16 @@ anything resembling a sensor/instrument fault. Flagged in `docs/DATA.md` and
 check when `02_disambiguation` actually needs the answer, and write a follow-up ADR if
 the finding changes any design decision (e.g. if 3W offers a real-world, non-synthetic
 validation path TEP can't).
+
+**Resolved, 2026-11-30, when `02_disambiguation` actually needed the answer**: checked
+directly via 3W's own `dataset/dataset.ini` — 10 event classes, all process/well faults,
+same situation as TEP (no sensor-fault class). Used TEP's own real IDV1-20 process
+faults for the process-fault side of disambiguation instead, not 3W — see the ADR-004
+addendum to `docs/adr/001-synthetic-fault-injection.md` for the full resolution. This
+heading originally said "flagged, not yet checked" — corrected 2026-12-10 after it was
+found stale while reviewing the whole program before a machine switch; the real work
+was done and recorded elsewhere, this section's own title just never got updated to
+say so.
 
 ## §5 — Environment state, honestly (2026-11-30)
 
