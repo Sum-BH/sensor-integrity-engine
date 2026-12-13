@@ -247,7 +247,18 @@ decisions and rationale) — this records mechanics and sequence.
   mention check, not an entailment check, so it still has never caught a real hallucination
   and largely cannot; and the committed report carries no narrative text in either mode,
   pointing instead at a gitignored JSON. `plan.md` §13.
-- **Next**: nothing pending in this repo. One flagged, undecided design question, left to
-  the repo owner: whether `sample_audit_report.md` should embed the generated narratives
-  rather than pointing at gitignored raw results — a change to what the deliverable *is*,
-  not a cleanup.
+- **Narratives embedded in the audit report, and a probe bug found doing it
+  (2026-12-13).** The repo owner asked for the design question above, so the real
+  narratives are now embedded in full as blockquotes under each case's evidence; the report
+  went from a 16,187-char pointer version to **38,871 chars with 30 embedded narratives**.
+  The fallback branch still doesn't embed its text — that "narrative" is the rendered
+  prompt, templated from the evidence printed right above it, so the original reasoning
+  still holds. Two tests pin both directions, and one existing assertion was corrected
+  where it matched a trailing period that moved. **The first regeneration came back
+  `reachable: False` from a healthy endpoint** — `nb07`'s probe used `timeout=5`, fine for
+  a TCP connect but nowhere near a cold model load, so it couldn't tell "no endpoint" from
+  "model loading" and silently degraded the whole 30-case run. Raised to 180s. That also
+  corrects the previous entry's implied claim: its 33/33 was real, but it only reached the
+  model because an earlier manual test had left `mistral` warm — the probe was already
+  broken then and the warm model hid it. `plan.md` §14.
+- **Next**: nothing pending in this repo.

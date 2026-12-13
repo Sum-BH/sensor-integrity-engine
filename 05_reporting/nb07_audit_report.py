@@ -38,7 +38,13 @@ print("all three Phase 1-3 eval files present")
 # in the report itself. The notebook does not force either outcome.
 
 # %%
-probe = narrate(Evidence(channel="probe", fault_type="bias"), dry_run=False, timeout=5)
+# The probe's timeout must tolerate a *cold model load*, not just a TCP connect. A 5s
+# probe here previously reported "unreachable" against a perfectly healthy endpoint
+# whose model had simply been evicted from VRAM between runs, and the whole 30-case
+# bulk run silently fell back because of it (plan.md §14). The probe exists to answer
+# "can this run actually get a completion?", and on a cold model that legitimately
+# takes tens of seconds.
+probe = narrate(Evidence(channel="probe", fault_type="bias"), dry_run=False, timeout=180)
 live_llm_reachable_now = probe["source"] == "llm"
 print(f"live LLM reachable this run: {live_llm_reachable_now}")
 print(

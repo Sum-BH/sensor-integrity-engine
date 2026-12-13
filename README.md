@@ -63,10 +63,13 @@ local LLM on 2026-12-13 (`mistral`, reached from WSL2) — **30/30 genuine model
 zero fallbacks**, replacing an earlier run where no endpoint was reachable and every
 narrative was honestly labelled as the rendered evidence prompt instead. The notebooks
 probe for an endpoint on every run and follow whatever they find, rather than forcing
-either outcome. Worth stating plainly, because it is the more interesting result: **the
-audit's conclusions did not change at all** — all three aggregate caveat counts came back
-identical and the report is the same 286 lines, because every finding is derived from
-Phase 1-3's measured evidence, never from the narrative. Phase 5 (`05_reporting`): aggregates all 30 real cases measured so far (25
+either outcome. Each case's narrative is embedded in the committed
+report in full, so a reader can see the actual model output rather than a pointer to it.
+Worth stating plainly, because it is the more interesting result: **the audit's conclusions
+did not change at all** — all three aggregate caveat counts came back identical across a
+fallback run and two live runs, because every finding is derived from Phase 1-3's measured
+evidence, never from the narrative. The prose in the report is accordingly *not*
+reproducible verbatim, which the report itself says; everything the findings rest on is. Phase 5 (`05_reporting`): aggregates all 30 real cases measured so far (25
 instrument + 5 real process fault) into one audit report, committed at
 [05_reporting/sample_audit_report.md](05_reporting/sample_audit_report.md) — the one
 tracked exception to this repo's "data is gitignored and reproducible" rule, since it's

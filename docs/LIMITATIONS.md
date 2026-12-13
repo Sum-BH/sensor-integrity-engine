@@ -100,14 +100,21 @@ notice if it hadn't. Treating 33/33 as evidence of faithfulness would be exactly
 of overclaim this file exists to prevent. See
 `docs/adr/006-agent-evidence-structure.md`.
 
-**A second thing the live run surfaced:** the committed report
-(`05_reporting/sample_audit_report.md`) contains **no narrative text in either mode** — the
-live branch points at `data/processed/audit_report_cases.json`, which is gitignored. That
-is a deliberate choice (non-deterministic prose does not belong in a committed artifact),
-but its consequence is that a reader of this repo still cannot see a single model-generated
-narrative. The deliverable's substance is the evidence and the caveats, not the prose —
-which the live run happens to demonstrate, since every aggregate count was identical to the
-fallback run.
+**A second thing the live run surfaced, since resolved.** The committed report
+(`05_reporting/sample_audit_report.md`) contained **no narrative text in either mode** — the
+live branch pointed at `data/processed/audit_report_cases.json`, which is gitignored — so a
+reader of this repo could not see a single model-generated narrative. On the repo owner's
+instruction the real narratives are now embedded in full (§14). The fallback branch still
+does not embed its text, and deliberately so: that "narrative" is the rendered prompt,
+templated from the very evidence printed directly above it.
+
+**The cost of that choice, stated plainly:** the committed report now contains prose that
+is **not reproducible verbatim** — a re-run produces different wording from identical
+evidence. The report says so in its own methodology section. Everything a claim in this
+repo actually rests on — the evidence, the caveats, every count — remains exactly
+reproducible; only the prose is not, and nothing depends on it. That is demonstrable rather
+than asserted: across a fallback run and two live runs, all three aggregate caveat counts
+were identical every time.
 
 ## The masking caveat is per fault type, not per specific masked instance
 

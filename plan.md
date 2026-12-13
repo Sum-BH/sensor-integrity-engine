@@ -398,3 +398,48 @@ part of running the phases, so it was left alone and flagged.
 
 **Verified:** 46 passed, ruff clean, vocabulary and coupling hook clean. Both notebooks
 executed for real via WSL2 (exit 0).
+
+---
+
+## §14 — Narratives embedded in the audit report, and a probe bug found doing it (2026-12-13)
+
+§13 flagged that the committed report carried **no narrative text in either mode** — the
+live branch pointed at `data/processed/audit_report_cases.json`, which is gitignored — so a
+reader of this repo could not see a single generated narrative. The repo owner asked for
+them to be embedded, so they are.
+
+**What changed.** `format_case` now embeds a real model narrative in full, as a markdown
+blockquote under the case's evidence. The **fallback** branch still does not embed its
+text, and that is the same rule as before rather than an exception to it: a fallback
+"narrative" *is* the rendered prompt, templated from the very evidence printed directly
+above it, so embedding it would repeat that evidence 30 times for nothing. The module
+docstring previously justified not printing "the full rendered prompt"; that reasoning was
+always about the fallback, and it still holds. Two tests were added to pin both directions
+— real text embedded, fallback text absent — and one existing assertion was corrected,
+since it matched the methodology sentence including a trailing period that moved.
+
+**The honesty cost is stated in the artifact itself.** The committed report now contains
+prose that is **not reproducible verbatim**; a re-run produces different wording from
+identical evidence. The methodology section says so, and a test asserts that it says so.
+Everything a claim rests on — evidence, caveats, every count — is still exactly
+reproducible.
+
+**A real bug found by the regeneration failing.** The first re-run after the change came
+back `live LLM reachable this run: False` and silently produced the fallback report, from a
+healthy endpoint. Cause: `nb07`'s probe used `timeout=5`, which is long enough for a TCP
+connect but nowhere near long enough for a **cold model load** — `mistral` had simply been
+evicted from VRAM between runs. So the probe could not distinguish "no endpoint" from
+"endpoint present, model loading", and a false negative there degrades the entire 30-case
+run without erroring. Raised to `timeout=180`, matching what the bulk run itself tolerates,
+with the reason recorded inline.
+
+**This also corrects §13's own account.** That run's 33/33 was real, but it only reached the
+model because an earlier manual test had left `mistral` warm — not because the probe was
+sound. The probe was already broken then; the warm model hid it. Said plainly: §13's result
+stands, its implied claim that the notebook reliably detects a live endpoint did not, and
+only a regeneration that happened to start cold exposed the difference.
+
+**Verified:** report regenerated at 38,871 chars with 30 embedded narratives (up from a
+16,187-char pointer version), all three aggregate gates passing with **identical** counts
+for the third time — 10/30, 3/30, 10/30 — across one fallback and two live runs. Full suite
+48 passed, ruff clean, vocabulary and coupling hook clean.
