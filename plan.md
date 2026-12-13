@@ -324,3 +324,27 @@ producing a 30-case, ~21KB audit report. New module `sie_agent/report.py`
 (`tests/test_report.py`), 46 total in this repo now. AIP's 60-test suite re-confirmed
 green in the shared venv. Pre-commit hook and `ruff` clean. This completes all 5 phases
 of SIE's own series.
+
+---
+
+## §12 — README's LLM-reachability claim re-scoped to the run it describes (2026-12-13)
+
+The Phase 4 description said *"No local LLM endpoint was reachable on this machine
+(checked, not assumed), so every narrative produced so far is the rendered evidence
+prompt itself, reported honestly as a fallback."* That was true and carefully checked
+when written. It is no longer true as a present-tense statement: a local endpoint
+(`mistral` via Ollama, reached from WSL2) now runs on the primary workstation, and AEE's
+own agent produced 95/95 genuine model responses through it.
+
+The fallback statement about **this engine's recorded results is still accurate** — SIE's
+phases have not been re-run against that endpoint. So the fix was to re-scope the claim,
+not to drop it: it now says no endpoint was reachable *at the time of those runs*, and
+adds that one has since been set up but that these results remain fallback-sourced and
+are labelled that way "rather than quietly refreshed."
+
+This is the honest reading. Quietly deleting the sentence would have implied the
+narratives were model-generated; deleting the fallback label would have been worse. The
+alternative — re-running Phases 4 and 5 against the live endpoint so the narratives
+become real model output — is a real improvement and is **left as an open item for the
+repo owner**, not done unprompted: it would change this engine's committed deliverable
+(`05_reporting/sample_audit_report.md`) and that is a decision, not a cleanup.

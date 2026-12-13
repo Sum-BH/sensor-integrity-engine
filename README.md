@@ -58,10 +58,12 @@ already-occurring process fault from the decision in a meaningful fraction of ca
 dangerous direction AIP's own `sensor_trust="unaudited"` field exists to warn about. Phase 4
 (`04_agent_investigator`): a LangGraph agent gathers Phases 1-3's own real findings for a
 flagged channel/fault and synthesizes a grounded root-cause narrative — no approval gate,
-since nothing is enacted, only proposed. No local LLM endpoint was reachable on this
-machine (checked, not assumed), so every narrative produced so far is the rendered
+since nothing is enacted, only proposed. No local LLM endpoint was reachable at the time of
+those runs (checked, not assumed), so every narrative recorded here is the rendered
 evidence prompt itself, reported honestly as a fallback, not disguised as a model
-response. Phase 5 (`05_reporting`): aggregates all 30 real cases measured so far (25
+response. A local endpoint has since been set up on the primary workstation, but
+this engine's phases have not been re-run against it — so the results below remain
+fallback-sourced, and are labelled that way rather than quietly refreshed. Phase 5 (`05_reporting`): aggregates all 30 real cases measured so far (25
 instrument + 5 real process fault) into one audit report, committed at
 [05_reporting/sample_audit_report.md](05_reporting/sample_audit_report.md) — the one
 tracked exception to this repo's "data is gitignored and reproducible" rule, since it's
