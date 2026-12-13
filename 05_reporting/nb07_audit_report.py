@@ -30,17 +30,23 @@ for filename in ("health_check_eval.json", "disambiguation_eval.json", "contamin
 print("all three Phase 1-3 eval files present")
 
 # %% [markdown]
-# ## 2. Attempt one real LLM call -- re-confirm "unreachable" at this run time
+# ## 2. Attempt one real LLM call -- establish the narrative source at this run time
 #
-# Not assumed from Phase 4's own finding; checked again here, once, before deciding to
-# run the bulk 30-case generation with `dry_run=True` for practicality.
+# Not assumed from any earlier run's finding; checked again here, once, and the bulk
+# 30-case generation below follows whatever this probe finds. A reachable endpoint means
+# real model narratives; an unreachable one means the rendered prompt, labelled as such
+# in the report itself. The notebook does not force either outcome.
 
 # %%
 probe = narrate(Evidence(channel="probe", fault_type="bias"), dry_run=False, timeout=5)
 live_llm_reachable_now = probe["source"] == "llm"
 print(f"live LLM reachable this run: {live_llm_reachable_now}")
-if not live_llm_reachable_now:
-    print("confirmed unreachable -- bulk run below uses dry_run=True, stated in the report itself")
+print(
+    "bulk run below will use the live model"
+    if live_llm_reachable_now
+    else "unreachable -- bulk run below falls back to the rendered prompt, "
+    "stated in the report itself"
+)
 
 # %% [markdown]
 # ## 3. Build the full 30-case list
@@ -61,7 +67,9 @@ print(f"{len(cases)} cases built: 25 instrument + 5 real process fault")
 
 # %%
 graph = build_graph()
-report_md, results = generate_audit_report(cases, graph=graph, dry_run=True)
+report_md, results = generate_audit_report(
+    cases, graph=graph, dry_run=not live_llm_reachable_now
+)
 print(f"report generated: {len(report_md)} chars, {len(results)} case results")
 
 # %% [markdown]

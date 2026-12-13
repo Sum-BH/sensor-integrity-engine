@@ -232,8 +232,22 @@ decisions and rationale) — this records mechanics and sequence.
   have not been re-run against it — so the claim was re-scoped to the runs it describes
   rather than deleted. Deleting it would have implied the narratives were model-generated;
   dropping the fallback label would have been worse. `plan.md` §12.
-- **Next**: one open item, and it belongs to the repo owner, not to be done unprompted —
-  re-running Phases 4-5 against the live LLM endpoint so the narratives become real model
-  output instead of honestly-labelled fallbacks. It is a genuine improvement, but it would
-  change this engine's committed deliverable (`05_reporting/sample_audit_report.md`), so
-  it is a decision, not a cleanup. Nothing else is pending.
+- **Phases 4-5 re-run against a live LLM (2026-12-13).** The repo owner asked for the open
+  item above, so it was done. A gitignored `.env` points at `mistral` on
+  `http://localhost:11435/v1` (not the module default `llama3.1:8b`, which isn't pulled
+  here, and not 11434, which the Windows Ollama holds and WSL2 can't reach). One real code
+  change: `nb07` probed for an endpoint and then passed `dry_run=True` *unconditionally* —
+  a reasonable call when nothing was reachable, but one that would have ignored a live model
+  forever; it now follows its own probe. **33/33 genuine narratives, 0 fallbacks**, both
+  gates passed, `mistral` 100% on GPU. The more interesting result is what didn't change:
+  all three aggregate caveat counts came back identical (10/30, 3/30, 10/30) and the report
+  is the same 286 lines — every finding derives from Phase 1-3 evidence, never from the
+  narrative, so the narrative was always decorative to the conclusions. Two things this did
+  *not* fix are recorded in `docs/LIMITATIONS.md` rather than glossed over: `grounded` is a
+  mention check, not an entailment check, so it still has never caught a real hallucination
+  and largely cannot; and the committed report carries no narrative text in either mode,
+  pointing instead at a gitignored JSON. `plan.md` §13.
+- **Next**: nothing pending in this repo. One flagged, undecided design question, left to
+  the repo owner: whether `sample_audit_report.md` should embed the generated narratives
+  rather than pointing at gitignored raw results — a change to what the deliverable *is*,
+  not a cleanup.

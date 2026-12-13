@@ -348,3 +348,53 @@ alternative — re-running Phases 4 and 5 against the live endpoint so the narra
 become real model output — is a real improvement and is **left as an open item for the
 repo owner**, not done unprompted: it would change this engine's committed deliverable
 (`05_reporting/sample_audit_report.md`) and that is a decision, not a cleanup.
+
+---
+
+## §13 — Phases 4-5 re-run against a live LLM (2026-12-13)
+
+§12 left this as an open item for the repo owner, since it would change this engine's
+committed deliverable. They asked for it, so it was done.
+
+**Setup.** A gitignored `.env` pointing at `http://localhost:11435/v1` with
+`SIE_LLM_MODEL=mistral` — not the module default of `llama3.1:8b`, which is not pulled on
+this machine, and not the usual port 11434, which the Windows-side Ollama holds and which
+is unreachable from WSL2 (see AEE's `CLAUDE.md` for that whole diagnosis). No code change
+was needed for the endpoint: ADR-007's abstraction means model and URL are configuration.
+
+**One real code change.** `nb07_audit_report.py` probed for a live endpoint and then
+passed `dry_run=True` **unconditionally** — a deliberate earlier call made when nothing was
+reachable, but one that would have ignored a live model forever. It now passes
+`dry_run=not live_llm_reachable_now`, so the notebook follows its own probe instead of
+forcing an outcome. NB06 already invoked the graph with `dry_run=False` and needed no code
+change, only prose: both notebooks had text asserting flatly that no endpoint was
+reachable, which was a run-specific fact written as a standing one.
+
+**Result: 33/33 genuine model narratives, 0 fallbacks** — 3 cases in NB06 (gate 8/8
+passed, including the live caveat derivation still firing correctly on the real
+`noise_increase`/`xmeas_9` case) and 30 in NB07 (gate passed). `mistral` ran 100% on the
+RTX 4060 Ti.
+
+**The more interesting result is what did not change.** All three aggregate caveat counts
+came back **identical** to the fallback run — 10/30, 3/30, 10/30 — and the committed
+report is the same **286 lines**, differing only in its provenance labelling. Every finding
+this engine makes is derived from Phase 1-3's measured evidence, never from the narrative,
+so swapping a rendered prompt for real model prose moved nothing. That the narrative was
+always decorative to the audit's conclusions is now demonstrated rather than claimed.
+
+**Two things this did *not* fix, both recorded in `docs/LIMITATIONS.md` rather than quietly
+dropped.** First, it removed the tautology in the groundedness check — `grounded` had only
+ever been run against a prompt templated from the evidence it was checked against — but it
+did not make the check stronger. `grounded` only tests that the `channel` and `fault_type`
+strings *appear* in the narrative: a mention check, not an entailment check. A fluent
+fabrication naming the right channel would still pass. So the check has still never caught
+a real hallucination and largely cannot; reading 33/33 as evidence of faithfulness would be
+precisely the overclaim this repo exists to avoid. Second, the committed report contains
+**no narrative text in either mode** — the live branch points at a gitignored raw-results
+JSON. That is `report.py`'s deliberate design (non-deterministic prose does not belong in a
+committed artifact), but its consequence is only visible now: a reader still cannot see a
+single generated narrative. Changing that is a design decision about the deliverable, not
+part of running the phases, so it was left alone and flagged.
+
+**Verified:** 46 passed, ruff clean, vocabulary and coupling hook clean. Both notebooks
+executed for real via WSL2 (exit 0).

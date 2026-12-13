@@ -71,17 +71,43 @@ probability substantially without yet crossing the call threshold).
 ## No local LLM endpoint was reachable to test the investigation agent against
 
 Checked, not assumed (2026-11-30): `curl` to `localhost:11434` was refused outright, and
-`04_agent_investigator`'s own notebook confirmed the same thing at run time attempting a
-real call. Every case in this phase's real-data run fell back to the rendered prompt
+`04_agent_investigator`'s own notebook confirmed the same at run time by attempting a real
+call. Every case in that run fell back to the rendered prompt
 (`sie_agent.narrate.narrate`'s own documented fallback behavior, ADR-006/007) rather than
 an actual model-generated narrative. **Any claim this phase makes about a "root-cause
-narrative" must state whether it came from a real LLM response or the fallback** — on
-this machine, so far, it has always been the fallback. Direct consequence: the
-groundedness check (`sie_agent.evaluation.grounded`) has only ever been exercised against
-that fallback, which is grounded tautologically (the prompt is templated from the same
-evidence being checked against) — it hasn't yet been tested against a genuine failure
-mode (an LLM inventing an unsupported claim), because no real response has existed to test
-it with. See `docs/adr/006-agent-evidence-structure.md`.
+narrative" must state whether it came from a real LLM response or the fallback.**
+
+**Updated 2026-12-13 — both phases re-run against a live endpoint.** `mistral`, served from
+an Ollama service inside WSL2, answered every call: 3/3 cases in NB06 and 30/30 in NB07,
+all `source="llm"`. The reachability statement above is therefore historical, not current,
+and the notebooks now probe on each run and follow the result rather than forcing either
+path.
+
+**What that did and did not fix, stated precisely, because the difference matters.** It
+removed the tautology: `sie_agent.evaluation.grounded` had only ever been run against the
+rendered prompt, which is templated from the very evidence it is checked against, so
+passing was guaranteed by construction. It has now passed against 33 genuine,
+non-deterministic model responses, which is a real exercise of the check.
+
+It did **not** make the check stronger than it is. `grounded` tests only that the
+evidence's `channel` and `fault_type` strings *appear somewhere* in the narrative text — a
+mention check, not an entailment check. A fluent fabrication that names the right channel
+and the right fault type while inventing an unsupported root cause would still pass. So
+the original concern survives in a sharper form: **the check has still never caught a real
+hallucination, and by construction it largely cannot.** No case in the live run failed it,
+which is consistent both with the model behaving well and with the check being too weak to
+notice if it hadn't. Treating 33/33 as evidence of faithfulness would be exactly the kind
+of overclaim this file exists to prevent. See
+`docs/adr/006-agent-evidence-structure.md`.
+
+**A second thing the live run surfaced:** the committed report
+(`05_reporting/sample_audit_report.md`) contains **no narrative text in either mode** — the
+live branch points at `data/processed/audit_report_cases.json`, which is gitignored. That
+is a deliberate choice (non-deterministic prose does not belong in a committed artifact),
+but its consequence is that a reader of this repo still cannot see a single model-generated
+narrative. The deliverable's substance is the evidence and the caveats, not the prose —
+which the live run happens to demonstrate, since every aggregate count was identical to the
+fallback run.
 
 ## The masking caveat is per fault type, not per specific masked instance
 

@@ -57,10 +57,11 @@ for case in CASES:
 # %% [markdown]
 # ## 3. Honesty note on narrative source, before looking at the gate
 #
-# This machine has no local LLM endpoint reachable (confirmed above by attempting a real
-# call, not assumed) -- every case's `source` is expected to be `"fallback"`, meaning the
-# "narrative" is the rendered prompt itself, not a model-generated summary. This is
-# reported explicitly below, not disguised as a real narrative.
+# Whether a local LLM endpoint is reachable is a per-machine fact, re-checked on every
+# run by attempting a real call rather than assumed either way. `source` is `"llm"` when
+# one answered and `"fallback"` when none did -- in which case the "narrative" is the
+# rendered prompt itself, not a model-generated summary. Either way it is reported
+# explicitly below, never disguised as the other.
 
 # %%
 sources = {
@@ -74,10 +75,11 @@ print(f"live LLM reachable this run: {live_llm_reachable}")
 # %% [markdown]
 # ## 4. Gate -- evidence correctness and groundedness, not narrative content
 #
-# A real LLM response's content can't be gated on (non-deterministic, and no endpoint was
-# reachable to produce one anyway). What's gated: `gather_evidence` pulled the right real
-# numbers out of Phase 1-3's own eval files, and whatever narrative came back (real or
-# fallback) is grounded in the case it was given.
+# A real LLM response's content can't be gated on -- it is non-deterministic, so asserting
+# on its wording would make the gate flaky without making it stronger. What's gated:
+# `gather_evidence` pulled the right real numbers out of Phase 1-3's own eval files, and
+# whatever narrative came back (model-generated or fallback) is grounded in the case it
+# was given. That gate is the same either way, which is the point.
 
 # %%
 health_eval = json.loads((DATA / "health_check_eval.json").read_text())
