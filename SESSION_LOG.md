@@ -223,3 +223,17 @@ decisions and rationale) — this records mechanics and sequence.
   program are at the same "charter complete" milestone. The one remaining open item
   across the whole program is AIP's own RAG corpus review (`asset-intelligence-platform/plan.md`
   §6), unrelated to SIE specifically.
+- **README's LLM-reachability claim re-scoped (2026-12-13).** Phase 4's description said
+  *"No local LLM endpoint was reachable on this machine"* — true and carefully checked
+  when written, but no longer true as a present-tense statement: a local `mistral`
+  endpoint now runs on the primary workstation (reached from WSL2 on port 11435), and
+  AEE's own agent produced 95/95 genuine model responses through it. The fallback
+  statement about **this** engine's recorded results is still accurate, since these phases
+  have not been re-run against it — so the claim was re-scoped to the runs it describes
+  rather than deleted. Deleting it would have implied the narratives were model-generated;
+  dropping the fallback label would have been worse. `plan.md` §12.
+- **Next**: one open item, and it belongs to the repo owner, not to be done unprompted —
+  re-running Phases 4-5 against the live LLM endpoint so the narratives become real model
+  output instead of honestly-labelled fallbacks. It is a genuine improvement, but it would
+  change this engine's committed deliverable (`05_reporting/sample_audit_report.md`), so
+  it is a decision, not a cleanup. Nothing else is pending.
